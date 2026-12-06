@@ -1377,7 +1377,8 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     if (v === "menu") renderManage();
     if (v === "orders") renderOrders();
     if (v === "report") renderReport();
-    if (v === "settings") renderSettings();
+    if (v === "settings") enterSettings();
+    else leaveSettings();
     if (v === "pos") renderMenu();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -1876,4 +1877,703 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
       false
     );
   }
+
+  /* =========================================================
+     v1.2 — قفل الإعدادات برقم سري (PIN)
+     ========================================================= */
+  const LOCK_KEY = "pablox.lock.v1";
+  const LOCK_IDLE_MS = 3 * 60 * 1000;
+  const LOCK_MAX = 6;
+
+  let lockRec = loadLock();
+  let settingsOpen = false;
+  let lockIdleTimer = null;
+  let lockTicker = null;
+  let pinBuf = "";
+  let gate = { mode: "unlock", first: "", msg: "" };
+
+  function loadLock() {
+    try {
+      const r = JSON.parse(localStorage.getItem(LOCK_KEY) || "null");
+      return r && typeof r === "object" ? r : {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function saveLock(o) {
+    lockRec = o;
+    try {
+      localStorage.setItem(LOCK_KEY, JSON.stringify(o));
+    } catch (e) {
+      toast("مش قادر أحفظ الرقم السري على الجهاز", "err");
+    }
+  }
+  function lockHasPin() {
+    return !!(lockRec && lockRec.pin);
+  }
+  function lockoutLeft() {
+    return Math.max(0, (Number(lockRec.until) || 0) - Date.now());
+  }
+
+  /* ---- hashing (Web Crypto SHA-256، وبديل محلي لو مش متاح) ---- */
+  function fnvMix(str) {
+    let h1 = 0x811c9dc5;
+    let h2 = 0x1b873593;
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      h1 ^= c;
+      h1 = (h1 + ((h1 << 1) + (h1 << 4) + (h1 << 7) + (h1 << 8) + (h1 << 24))) >>> 0;
+      h2 = Math.imul(h2 ^ c, 0x85ebca6b) >>> 0;
+      h2 = (h2 ^ (h2 >>> 13)) >>> 0;
+    }
+    return ("00000000" + h1.toString(16)).slice(-8) + ("00000000" + h2.toString(16)).slice(-8);
+  }
+  function hashSecret(salt, secret) {
+    const data = String(salt) + "|" + String(secret);
+    if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest && window.TextEncoder) {
+      return window.crypto.subtle
+        .digest("SHA-256", new TextEncoder().encode(data))
+        .then(function (buf) {
+          const b = new Uint8Array(buf);
+          let out = "";
+          for (let i = 0; i < b.length; i++) out += ("0" + b[i].toString(16)).slice(-2);
+          return "s256:" + out;
+        })
+        .catch(function () {
+          return "fb:" + fnvMix(data);
+        });
+    }
+    return Promise.resolve("fb:" + fnvMix(data));
+  }
+  function newSalt() {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const a = new Uint8Array(16);
+      window.crypto.getRandomValues(a);
+      return Array.prototype.map.call(a, function (x) {
+        return ("0" + x.toString(16)).slice(-2);
+      }).join("");
+    }
+    return String(Date.now()) + Math.random().toString(16).slice(2);
+  }
+  function randInt(n) {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const a = new Uint32Array(1);
+      window.crypto.getRandomValues(a);
+      return a[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+  function makeRecoveryCode() {
+    const A = "ACDEFGHJKLMNPQRTUVWXY34679";
+    let s = "";
+    for (let i = 0; i < 8; i++) s += A[randInt(A.length)];
+    return "PBLX-" + s.slice(0, 4) + "-" + s.slice(4);
+  }
+
+  /* ---- gate UI ---- */
+  function gateDots(n) {
+    let out = "";
+    for (let i = 0; i < LOCK_MAX; i++) out += '<span class="pin-dot' + (i < n ? " on" : "") + '"></span>';
+    return '<div class="pin-dots">' + out + "</div>";
+  }
+  function gateKeypad(dis) {
+    const d = dis ? " disabled" : "";
+    let out = '<div class="keypad">';
+    [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(function (n) {
+      out += '<button class="key" type="button" data-k="' + n + '"' + d + ">" + n + "</button>";
+    });
+    out += '<button class="key ghost" type="button" data-k="clr"' + d + ">مسح</button>";
+    out += '<button class="key" type="button" data-k="0"' + d + ">0</button>";
+    out += '<button class="key ghost" type="button" data-k="del"' + d + ">حذف</button>";
+    return out + "</div>";
+  }
+  function gateBadge(icon) {
+    return '<div class="lock-badge"><svg class="ic"><use href="#' + (icon || "i-lock") + '"/></svg></div>';
+  }
+  function gateErr() {
+    return gate.msg ? '<p class="lock-err">' + esc(gate.msg) + "</p>" : "";
+  }
+  function gateWait() {
+    const left = lockoutLeft();
+    if (left <= 0) return "";
+    return (
+      '<p class="lock-err">محاولات كتير — استنى <span id="lockWait">' +
+      Math.ceil(left / 1000) +
+      "</span> ثانية وجرّب تاني</p>"
+    );
+  }
+
+  function renderGate() {
+    const box = $("#lockGate");
+    if (!box) return;
+    const locked = lockoutLeft() > 0;
+    let html = '<div class="lock-card" id="lockCard">';
+
+    if (gate.mode === "shown") {
+      html += gateBadge("i-check");
+      html += "<h2>الرقم السري اتعمل</h2>";
+      html += '<p class="sub">ده رمز الاسترجاع بتاعك. اكتبه أو صوّره واحفظه في مكان آمن — لو نسيت الرقم السري، هو اللي هيفتحلك الإعدادات تاني.</p>';
+      html += '<div class="lock-code" dir="ltr">' + esc(gate.code || "") + "</div>";
+      html += '<div class="lock-actions"><button class="btn primary" type="button" id="codeDone"><svg class="ic"><use href="#i-lock"/></svg> حفظت الرمز — افتح الإعدادات</button></div>';
+    } else if (gate.mode === "recovery") {
+      html += gateBadge("i-lock");
+      html += "<h2>رمز الاسترجاع</h2>";
+      html += '<p class="sub">اكتب رمز الاسترجاع اللي ظهرلك أول مرة (شكله PBLX-XXXX-XXXX). بعد التحقق هتختار رقم سري جديد.</p>';
+      html += '<input class="input lock-input" id="recInput" type="text" autocomplete="off" spellcheck="false" placeholder="PBLX-XXXX-XXXX" />';
+      html += '<div class="lock-actions"><button class="btn primary" type="button" id="recGo">تحقق</button><button class="lock-link" type="button" id="pinBack">رجوع</button></div>';
+      html += gateWait() + gateErr();
+    } else {
+      const isCreate = gate.mode === "create";
+      const isConfirm = gate.mode === "confirm";
+      const isChange = gate.mode === "change";
+      if (isCreate) {
+        html += gateBadge("i-lock");
+        html += "<h2>اعمل رقم سري للإعدادات</h2>";
+        html += '<p class="sub">4 لـ 6 أرقام. هتحتاجه كل مرة تفتح الإعدادات عشان محدش يغيّر هوية المطعم أو الطباعة. الأصناف والأسعار في شاشة المنيو مفتوحة للكل من غير رقم.</p>';
+      } else if (isConfirm) {
+        html += gateBadge("i-lock");
+        html += "<h2>أكّد الرقم السري</h2>";
+        html += '<p class="sub">اكتب نفس الرقم تاني للتأكيد.</p>';
+      } else if (isChange) {
+        html += gateBadge("i-lock");
+        html += "<h2>تغيير الرقم السري</h2>";
+        html += '<p class="sub">اكتب الرقم الحالي الأول.</p>';
+      } else {
+        html += gateBadge("i-lock");
+        html += "<h2>الإعدادات مقفولة</h2>";
+        html += '<p class="sub">اكتب الرقم السري عشان تفتح بيانات المحل والشكل والمطاعم والطباعة.</p>';
+      }
+      html += gateDots(pinBuf.length);
+      html += '<p class="pin-hint">' + (pinBuf.length ? pinBuf.length + " أرقام" : "من 4 لـ 6 أرقام") + "</p>";
+      html += gateKeypad(locked);
+      html += '<div class="lock-actions"><button class="btn primary" type="button" id="pinGo"' + (locked ? " disabled" : "") + ">" + (isConfirm ? "تأكيد" : isCreate ? "متابعة" : isChange ? "تأكيد" : "دخول") + "</button>";
+      if (gate.mode === "unlock") html += '<button class="lock-link" type="button" id="pinForgot">نسيت الرقم السري؟</button>';
+      if (isChange) html += '<button class="lock-link" type="button" id="pinBack">إلغاء</button>';
+      html += "</div>";
+      html += gateWait() + gateErr();
+    }
+    html += "</div>";
+    box.innerHTML = html;
+    if (locked) startLockTicker();
+  }
+
+  function shakeGate() {
+    const c = $("#lockCard");
+    if (!c) return;
+    c.classList.remove("shake");
+    void c.offsetWidth;
+    c.classList.add("shake");
+  }
+
+  function startLockTicker() {
+    if (lockTicker) return;
+    lockTicker = setInterval(function () {
+      if (lockoutLeft() <= 0) {
+        clearInterval(lockTicker);
+        lockTicker = null;
+        renderGate();
+        return;
+      }
+      const el = $("#lockWait");
+      if (el) el.textContent = Math.ceil(lockoutLeft() / 1000);
+    }, 500);
+  }
+
+  function pressKey(k) {
+    if (lockoutLeft() > 0) return;
+    if (k === "clr") pinBuf = "";
+    else if (k === "del") pinBuf = pinBuf.slice(0, -1);
+    else if (pinBuf.length < LOCK_MAX) pinBuf += k;
+    const dots = $$("#lockGate .pin-dot");
+    if (dots.length) {
+      dots.forEach(function (d, i) {
+        d.classList.toggle("on", i < pinBuf.length);
+      });
+      const hint = $("#lockGate .pin-hint");
+      if (hint) hint.textContent = pinBuf.length ? pinBuf.length + " أرقام" : "من 4 لـ 6 أرقام";
+    } else {
+      renderGate();
+    }
+  }
+
+  function gateFail(msg) {
+    const fails = (Number(lockRec.fails) || 0) + 1;
+    const next = Object.assign({}, lockRec, { fails: fails });
+    if (fails % 5 === 0) next.until = Date.now() + (fails >= 10 ? 5 * 60 * 1000 : 60 * 1000);
+    saveLock(next);
+    pinBuf = "";
+    gate.msg = msg;
+    renderGate();
+    shakeGate();
+    if (lockoutLeft() > 0) toast("قفل مؤقت بعد محاولات غلط كتير", "err");
+  }
+
+  function submitGate() {
+    if (lockoutLeft() > 0) return;
+    if (pinBuf.length < 4) {
+      gate.msg = "الرقم لازم يكون 4 أرقام على الأقل";
+      renderGate();
+      shakeGate();
+      return;
+    }
+    if (gate.mode === "change") {
+      const cur = pinBuf;
+      hashSecret(lockRec.salt || "", cur).then(function (h) {
+        if (h !== lockRec.pin) return gateFail("الرقم الحالي مش صح");
+        gate = { mode: "create", first: "", msg: "" };
+        pinBuf = "";
+        renderGate();
+      });
+      return;
+    }
+    if (gate.mode === "create") {
+      gate.first = pinBuf;
+      pinBuf = "";
+      gate.mode = "confirm";
+      gate.msg = "";
+      renderGate();
+      return;
+    }
+    if (gate.mode === "confirm") {
+      if (pinBuf !== gate.first) {
+        gate.mode = "create";
+        gate.first = "";
+        pinBuf = "";
+        gate.msg = "الرقمين مش زي بعض — جرّب تاني";
+        renderGate();
+        shakeGate();
+        return;
+      }
+      commitPin(pinBuf);
+      return;
+    }
+    // unlock
+    const attempt = pinBuf;
+    hashSecret(lockRec.salt || "", attempt).then(function (h) {
+      if (h === lockRec.pin) {
+        saveLock(Object.assign({}, lockRec, { fails: 0, until: 0 }));
+        unlockNow();
+        toast("أهلاً بيك في الإعدادات", "ok");
+      } else {
+        gateFail("الرقم السري مش صح");
+      }
+    });
+  }
+
+  function commitPin(pin) {
+    const salt = newSalt();
+    const code = makeRecoveryCode();
+    Promise.all([hashSecret(salt, pin), hashSecret(salt, code)]).then(function (arr) {
+      saveLock({ v: 1, salt: salt, pin: arr[0], rec: arr[1], fails: 0, until: 0, updated: new Date().toISOString() });
+      pinBuf = "";
+      gate = { mode: "shown", first: "", msg: "", code: code };
+      renderGate();
+    });
+  }
+
+  function checkRecovery() {
+    const el = $("#recInput");
+    const raw = ((el && el.value) || "").trim().toUpperCase();
+    if (!raw) return;
+    const compact = raw.replace(/[^A-Z0-9]/g, "");
+    const canon = compact.length === 12 && compact.slice(0, 4) === "PBLX" ? "PBLX-" + compact.slice(4, 8) + "-" + compact.slice(8) : raw;
+    hashSecret(lockRec.salt || "", canon).then(function (h) {
+      if (h === lockRec.rec) {
+        gate = { mode: "create", first: "", msg: "" };
+        pinBuf = "";
+        renderGate();
+        toast("تم التحقق — اختار رقم سري جديد", "ok");
+      } else {
+        gateFail("رمز الاسترجاع مش صح");
+      }
+    });
+  }
+
+  /* ---- فتح / قفل ---- */
+  function startIdle() {
+    stopIdle();
+    if (!settingsOpen) return;
+    lockIdleTimer = setTimeout(function () {
+      if (!settingsOpen) return;
+      lockNow(true);
+      toast("الإعدادات اتقفلت تلقائيًا بعد فترة من غير استخدام", "ok");
+    }, LOCK_IDLE_MS);
+  }
+  function stopIdle() {
+    if (lockIdleTimer) {
+      clearTimeout(lockIdleTimer);
+      lockIdleTimer = null;
+    }
+  }
+
+  function unlockNow() {
+    settingsOpen = true;
+    pinBuf = "";
+    gate = { mode: lockHasPin() ? "unlock" : "create", first: "", msg: "" };
+    $("#view-settings").classList.remove("locked");
+    $("#lockGate").hidden = true;
+    renderSettings();
+    refreshSecurityPanel();
+    startIdle();
+  }
+
+  function lockNow(silent) {
+    settingsOpen = false;
+    stopIdle();
+    pinBuf = "";
+    gate = { mode: lockHasPin() ? "unlock" : "create", first: "", msg: "" };
+    const v = $("#view-settings");
+    if (v) v.classList.add("locked");
+    const box = $("#lockGate");
+    if (box) {
+      box.hidden = false;
+      renderGate();
+    }
+    if (!silent) toast("الإعدادات اتقفلت", "ok");
+  }
+
+  function enterSettings() {
+    const v = $("#view-settings");
+    if (!v) return;
+    if (settingsOpen) {
+      v.classList.remove("locked");
+      $("#lockGate").hidden = true;
+      renderSettings();
+      startIdle();
+      return;
+    }
+    lockNow(true);
+  }
+
+  function leaveSettings() {
+    if (!settingsOpen) return;
+    settingsOpen = false;
+    stopIdle();
+    pinBuf = "";
+    if (!lockHasPin()) return;
+    gate = { mode: "unlock", first: "", msg: "" };
+    const v = $("#view-settings");
+    if (v) v.classList.add("locked");
+    const box = $("#lockGate");
+    if (box) {
+      box.hidden = false;
+      renderGate();
+    }
+  }
+
+  function refreshSecurityPanel() {
+    const st = $("#secStatus");
+    if (!st) return;
+    st.textContent = lockHasPin()
+      ? "القفل شغال: الإعدادات بتتقفل لما تسيبها أو بعد 3 دقايق من غير لمس، و5 محاولات غلط بتقفل الإدخال دقيقة."
+      : "لسه مفيش رقم سري — هيتعمل أول مرة تفتح الإعدادات.";
+  }
+
+  /* ---- events ---- */
+  const gateBox = $("#lockGate");
+  if (gateBox) {
+    gateBox.addEventListener("click", function (e) {
+      const k = e.target.closest("[data-k]");
+      if (k) {
+        e.preventDefault();
+        pressKey(k.dataset.k);
+        return;
+      }
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.id === "pinGo") submitGate();
+      else if (b.id === "pinForgot") {
+        gate = { mode: "recovery", first: "", msg: "" };
+        pinBuf = "";
+        renderGate();
+        const inp = $("#recInput");
+        if (inp) inp.focus();
+      } else if (b.id === "recGo") checkRecovery();
+      else if (b.id === "pinBack") {
+        pinBuf = "";
+        gate = { mode: lockHasPin() ? "unlock" : "create", first: "", msg: "" };
+        renderGate();
+      } else if (b.id === "codeDone") {
+        unlockNow();
+        toast("الرقم السري اتفعّل", "ok");
+      }
+    });
+    gateBox.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        if (gate.mode === "recovery") checkRecovery();
+        else submitGate();
+      }
+    });
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (settingsOpen) startIdle();
+    const box = $("#lockGate");
+    if (!box || box.hidden) return;
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (/^[0-9]$/.test(e.key)) pressKey(e.key);
+    else if (e.key === "Backspace") pressKey("del");
+  });
+  document.addEventListener("pointerdown", function () {
+    if (settingsOpen) startIdle();
+  }, true);
+
+  const changePinBtn = $("#changePin");
+  if (changePinBtn)
+    changePinBtn.addEventListener("click", function () {
+      gate = { mode: "change", first: "", msg: "" };
+      pinBuf = "";
+      $("#view-settings").classList.add("locked");
+      $("#lockGate").hidden = false;
+      renderGate();
+    });
+
+  const newRecBtn = $("#newRecovery");
+  if (newRecBtn)
+    newRecBtn.addEventListener("click", function () {
+      if (!lockHasPin()) return toast("اعمل رقم سري الأول", "err");
+      const code = makeRecoveryCode();
+      hashSecret(lockRec.salt || "", code).then(function (h) {
+        saveLock(Object.assign({}, lockRec, { rec: h }));
+        openModal(
+          `<h3><svg class="ic"><use href="#i-lock"/></svg> رمز استرجاع جديد</h3>
+           <p class="muted small">اكتب الرمز ده واحفظه في مكان آمن. لو نسيت الرقم السري، هو اللي هيفتحلك الإعدادات تاني.</p>
+           <div class="lock-code" dir="ltr">${esc(code)}</div>
+           <div class="modal-actions"><button class="btn primary" data-close>حفظت الرمز</button></div>`
+        );
+      });
+    });
+
+  const lockNowBtn = $("#lockNow");
+  if (lockNowBtn)
+    lockNowBtn.addEventListener("click", function () {
+      lockNow(false);
+    });
+
+
+  /* =========================================================
+     v1.2 — بون تقرير اليوم على نفس إعدادات طباعة الفاتورة
+     ========================================================= */
+  function reportData(dk) {
+    const list = db.orders
+      .filter(function (o) {
+        return dateKey(o.ts) === dk;
+      })
+      .sort(function (a, b) {
+        return new Date(a.ts) - new Date(b.ts);
+      });
+    const sum = function (arr, f) {
+      return round2(arr.reduce(function (s, o) {
+        return s + f(o);
+      }, 0));
+    };
+    const cashList = list.filter(function (o) {
+      return o.payment !== "visa";
+    });
+    const visaList = list.filter(function (o) {
+      return o.payment === "visa";
+    });
+    const total = sum(list, function (o) {
+      return o.total;
+    });
+    const disc = sum(list, function (o) {
+      return o.discount || 0;
+    });
+    const agg = {};
+    list.forEach(function (o) {
+      (o.lines || []).forEach(function (l) {
+        agg[l.name] = agg[l.name] || { qty: 0, total: 0 };
+        agg[l.name].qty += l.qty;
+        agg[l.name].total += l.price * l.qty;
+      });
+    });
+    const top = Object.keys(agg)
+      .map(function (k) {
+        return { name: k, qty: agg[k].qty, total: round2(agg[k].total) };
+      })
+      .sort(function (a, b) {
+        return b.qty - a.qty || b.total - a.total;
+      })
+      .slice(0, 8);
+    return {
+      dk: dk,
+      list: list,
+      total: total,
+      disc: disc,
+      avg: list.length ? round2(total / list.length) : 0,
+      cash: sum(cashList, function (o) {
+        return o.total;
+      }),
+      visa: sum(visaList, function (o) {
+        return o.total;
+      }),
+      cashCount: cashList.length,
+      visaCount: visaList.length,
+      top: top,
+    };
+  }
+
+  function reportReceiptHTML(dk, detailed) {
+    const s = db.settings;
+    const d = reportData(dk);
+    const logoSrc = s.logo || (window.PAB_LOGO && window.PAB_LOGO.dark) || "";
+    const mark = logoSrc
+      ? '<img class="rlogo" src="' + logoSrc + '" alt="' + esc(shopLabel(s)) + '" />'
+      : "<b>" + esc(shopLabel(s)) + "</b>";
+    const day = new Date(dk + "T12:00:00");
+    const topRows = d.top.length
+      ? d.top
+          .map(function (t) {
+            return '<div class="rline"><span>' + esc(t.name) + ' <i>×' + t.qty + "</i></span><span>" + num(t.total) + "</span></div>";
+          })
+          .join("")
+      : '<div class="rline"><span>مفيش مبيعات في اليوم ده</span><span>0</span></div>';
+    const detRows = d.list
+      .map(function (o) {
+        return (
+          '<tr><td class="qty">' +
+          pad(o.no, 4) +
+          "</td><td>" +
+          fmtTime(o.ts) +
+          '</td><td class="amt">' +
+          num(o.total) +
+          '</td><td class="amt">' +
+          (o.payment === "visa" ? "فيزا" : "كاش") +
+          "</td></tr>"
+        );
+      })
+      .join("");
+    return (
+      '<div class="receipt rpt" dir="rtl">' +
+      '<div class="brandline">' +
+      mark +
+      "</div>" +
+      '<div class="c shop">' +
+      esc(shopLabel(s)) +
+      "</div>" +
+      '<div class="c sub">تقرير مبيعات يومي</div>' +
+      '<div class="c sub">' +
+      esc(fmtDateLong(day)) +
+      "</div>" +
+      "<hr/>" +
+      '<div class="tot big"><span>إجمالي المبيعات</span><span>' +
+      num(d.total) +
+      " ج.م</span></div>" +
+      '<div class="tot"><span>عدد الأوردرات</span><span>' +
+      d.list.length +
+      "</span></div>" +
+      '<div class="tot"><span>إجمالي الخصومات</span><span>' +
+      num(d.disc) +
+      " ج.م</span></div>" +
+      '<div class="tot"><span>متوسط الفاتورة</span><span>' +
+      num(d.avg) +
+      " ج.م</span></div>" +
+      "<hr/>" +
+      '<div class="rsec">طرق الدفع</div>' +
+      '<div class="rline"><span>كاش <i>(' +
+      d.cashCount +
+      " أوردر)</i></span><span>" +
+      num(d.cash) +
+      " ج.م</span></div>" +
+      '<div class="rline"><span>فيزا <i>(' +
+      d.visaCount +
+      " أوردر)</i></span><span>" +
+      num(d.visa) +
+      " ج.م</span></div>" +
+      "<hr/>" +
+      '<div class="rsec">أكثر الأصناف مبيعًا</div>' +
+      topRows +
+      (detailed && d.list.length
+        ? "<hr/>" +
+          '<div class="rsec">تفصيل الأوردرات (' +
+          d.list.length +
+          ")</div>" +
+          '<table><thead><tr><th class="hq">#</th><th>الوقت</th><th class="ha">الإجمالي</th><th class="ha">الدفع</th></tr></thead><tbody>' +
+          detRows +
+          "</tbody></table>"
+        : "") +
+      "<hr/>" +
+      '<div class="foot">' +
+      esc(s.footer || "") +
+      "</div>" +
+      '<div class="foot" style="opacity:.65;font-size:8.5px;letter-spacing:.18em">PABLOX CASHIER SYSTEM</div>' +
+      "</div>"
+    );
+  }
+
+  function fillPrintArea(html) {
+    const p = printPrefs();
+    applyPrintStyle();
+    const area = $("#printArea");
+    if (!area) return;
+    area.innerHTML = new Array(p.copies).fill(html).join("");
+  }
+
+  function openReportPreview() {
+    const dk = ($("#reportDate") && $("#reportDate").value) || dateKey(new Date());
+    const detEl = $("#reportDetailed");
+    const detailed = !!(detEl && detEl.checked);
+    const html = reportReceiptHTML(dk, detailed);
+    fillPrintArea(html);
+    openModal(
+      `<h3><svg class="ic"><use href="#i-print"/></svg> معاينة بون تقرير اليوم</h3>
+       <p class="muted small">ده شكل البون على ورق ${printPrefs().paper}mm بنفس إعدادات الطباعة المحفوظة (حجم الخط، الهوامش، وعدد النسخ).</p>
+       <div class="paper-stage"><div class="paper">${html}</div></div>
+       <div class="modal-actions">
+         <label class="chk"><input type="checkbox" id="rPreviewDetailed"${detailed ? " checked" : ""}/> نسخة تفصيلية (كل أوردر)</label>
+         <span class="spacer"></span>
+         <button class="btn" id="rPreviewPdf"><svg class="ic"><use href="#i-download"/></svg> حفظ PDF</button>
+         <button class="btn primary" id="rPreviewPrint"><svg class="ic"><use href="#i-print"/></svg> طباعة</button>
+       </div>`,
+      true
+    );
+    const detBox2 = $("#rPreviewDetailed");
+    if (detBox2)
+      detBox2.addEventListener("change", function (e) {
+        const on = e.target.checked;
+        const fresh = reportReceiptHTML(dk, on);
+        const stage = $("#modal .paper");
+        if (stage) stage.innerHTML = fresh;
+        fillPrintArea(fresh);
+        const screenDet = $("#reportDetailed");
+        if (screenDet) screenDet.checked = on;
+        if (db.settings.print) {
+          db.settings.print.detailed = on;
+          save();
+        }
+      });
+    const prBtn = $("#rPreviewPrint");
+    if (prBtn)
+      prBtn.addEventListener("click", function () {
+        fillPrintArea(reportReceiptHTML(dk, !!($("#rPreviewDetailed") && $("#rPreviewDetailed").checked)));
+        setTimeout(function () {
+          window.print();
+        }, 80);
+      });
+    const pdfBtn2 = $("#rPreviewPdf");
+    if (pdfBtn2)
+      pdfBtn2.addEventListener("click", function () {
+        fillPrintArea(reportReceiptHTML(dk, !!($("#rPreviewDetailed") && $("#rPreviewDetailed").checked)));
+        setTimeout(function () {
+          window.print();
+        }, 80);
+      });
+  }
+
+  const printReportBtn = $("#printReportBtn");
+  if (printReportBtn) printReportBtn.addEventListener("click", openReportPreview);
+
+  const repDet = $("#reportDetailed");
+  if (repDet) {
+    repDet.checked = !!(db.settings.print && db.settings.print.detailed);
+    repDet.addEventListener("change", function () {
+      db.settings.print = Object.assign({}, db.settings.print || {}, { detailed: repDet.checked });
+      save();
+    });
+  }
+
+  /* ---- init ---- */
+  refreshSecurityPanel();
+  lockNow(true);
+
 })();
