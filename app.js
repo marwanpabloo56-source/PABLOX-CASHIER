@@ -12,7 +12,11 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
   const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-  const money = (n) => round2(n).toFixed(2) + " ج.م";
+  const num = (n) => {
+    const v = round2(n);
+    return Number.isInteger(v) ? String(v) : v.toFixed(2);
+  };
+  const money = (n) => num(n) + " ج.م";
   const esc = (s) =>
     String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pad = (n, l) => String(n).padStart(l, "0");
@@ -64,138 +68,138 @@
       { id: "c-q10", name: "الإضافات", icon: "c-fries" },
     ];
     const I = [
-      ["بيتزا سجق بلدي قطع (أصابع)", 200, "c-q1"],
-      ["بيتزا مارجريتا", 125, "c-q1"],
-      ["بيتزا عشاق الجبن", 150, "c-q1"],
-      ["بيتزا سجق اسكندراني", 125, "c-q1"],
-      ["بيتزا سجق مدخن", 150, "c-q1"],
-      ["بيتزا سجق بلدي", 170, "c-q1"],
-      ["بيتزا سوسيس", 150, "c-q1"],
-      ["بيتزا باللحمة", 190, "c-q1"],
-      ["بيتزا بسطرمة", 200, "c-q1"],
-      ["بيتزا سلامي", 200, "c-q1"],
-      ["بيتزا مشروم", 150, "c-q1"],
-      ["بيتزا ميكس لحوم", 225, "c-q1"],
-      ["بيتزا سوبر سوبريم", 225, "c-q1"],
-      ["بيتزا رومي مدخن", 195, "c-q1"],
-      ["بيتزا تونة", 165, "c-q1"],
-      ["بيتزا سي فوود", 400, "c-q1"],
-      ["بيتزا جمبري", 400, "c-q1"],
-      ["حواوشي إيطالي", 190, "c-q1"],
-      ["بيتزا فراخ", 195, "c-q2"],
-      ["بيتزا فراخ باربكيو أو رانش", 225, "c-q2"],
-      ["بيتزا فراخ بيج تيستي", 225, "c-q2"],
-      ["بيتزا مشكل فراخ", 240, "c-q2"],
-      ["بيتزا سجق بلدي قطع (أصابع)", 195, "c-q2"],
-      ["بيتزا خضار", 120, "c-q2"],
-      ["بيتزا مشكل جبن", 140, "c-q2"],
-      ["بيتزا سجق اسكندراني", 120, "c-q2"],
-      ["بيتزا سجق مدخن", 135, "c-q2"],
-      ["بيتزا سجق بلدي فطيرة", 165, "c-q2"],
-      ["بيتزا سوسيس", 145, "c-q2"],
-      ["بيتزا باللحمة", 180, "c-q2"],
-      ["بيتزا بسطرمة", 185, "c-q2"],
-      ["بيتزا سلامي", 180, "c-q2"],
-      ["بيتزا مشروم", 150, "c-q2"],
-      ["بيتزا ميكس لحوم", 225, "c-q2"],
-      ["بيتزا سوبر سوبريم", 200, "c-q2"],
-      ["بيتزا رومي مدخن", 180, "c-q2"],
-      ["بيتزا تونة", 150, "c-q2"],
-      ["بيتزا سي فوود", 400, "c-q2"],
-      ["بيتزا جمبري", 400, "c-q2"],
-      ["شاورما فراخ أو لحمة (بيتزا شرقي)", 225, "c-q2"],
-      ["فطيرة فراخ أو استريبس", 195, "c-q3"],
-      ["فطيرة فراخ باربكيو أو رانش", 225, "c-q3"],
-      ["فطيرة فراخ بيج تيستي", 225, "c-q3"],
-      ["فطيرة مشكل فراخ", 240, "c-q3"],
-      ["فطيرة سجق مدخن", 140, "c-q3"],
-      ["فطيرة سجق بلدي فطيرة", 165, "c-q3"],
-      ["فطيرة سوسيس", 140, "c-q3"],
-      ["فطيرة باللحمة", 180, "c-q3"],
-      ["فطيرة بسطرمة", 185, "c-q3"],
-      ["فطيرة سلامي", 180, "c-q3"],
-      ["فطيرة مشروم", 150, "c-q3"],
-      ["فطيرة ميكس لحوم", 225, "c-q3"],
-      ["فطيرة سوبر سوبريم", 225, "c-q3"],
-      ["فطيرة رومي مدخن", 180, "c-q3"],
-      ["فطيرة تونة", 150, "c-q3"],
-      ["فطيرة سي فوود", 400, "c-q3"],
-      ["فطيرة جمبري", 400, "c-q3"],
-      ["شاورما فراخ أو لحمة (فطير حشو)", 225, "c-q3"],
-      ["فطيرة فراخ كيري", 225, "c-q4"],
-      ["فطيرة سجق بلدي كيري", 200, "c-q4"],
-      ["فطيرة بسطرمة كيري", 215, "c-q4"],
-      ["فطيرة زنجر كيري", 225, "c-q4"],
-      ["سجق اسكندراني كيري", 150, "c-q4"],
-      ["فطيرة مشلتت سادة", 250, "c-q4"],
-      ["فطيرة جبنه رومي سادة", 130, "c-q4"],
-      ["فطيرة جبنة رومي زيتون", 130, "c-q4"],
-      ["جبنة رومي وزيتون وبيض", 130, "c-q4"],
-      ["فطيرة جبنة قديمة قليوبي", 110, "c-q4"],
-      ["فطيرة حلو باللبن والبلح", 135, "c-q5"],
-      ["فطيرة حلو باللبن", 90, "c-q5"],
-      ["فطيرة باللبن والحشو", 135, "c-q5"],
-      ["فطيرة شكولاته بيضاء", 135, "c-q5"],
-      ["فطيرة حلو سادة", 70, "c-q5"],
-      ["فطيرة حلو بالبسبوسة", 105, "c-q5"],
-      ["فطيرة بسبوسة وقشطة", 180, "c-q5"],
-      ["فطيرة بسبوسة وكاستر", 120, "c-q5"],
-      ["فطيرة محشية", 90, "c-q5"],
-      ["فطيرة قشطة وعسل", 150, "c-q5"],
-      ["قشطة وعسل ومكسرات", 185, "c-q5"],
-      ["فطيرة بالكاستر سادة", 90, "c-q5"],
-      ["فطيرة بالمربى والقشطة", 185, "c-q5"],
-      ["فطيرة بالمربى والحشو", 150, "c-q5"],
-      ["فطيرة بالمكسرات", 165, "c-q5"],
-      ["فطيرة بسبوسة كاستر حشو", 165, "c-q5"],
-      ["فطيرة اللوتس", 210, "c-q5"],
-      ["فطيرة كاستر ولبن", 120, "c-q5"],
-      ["قشطة وعسل وشيكولاته", 195, "c-q5"],
-      ["فطيرة الشيكولاته والعسل", 150, "c-q5"],
-      ["فطيرة بالكريمة", 105, "c-q5"],
-      ["كريمة ومكسرات وفواكه", 145, "c-q5"],
-      ["فطيرة مكس حلو القليوبي", 200, "c-q5"],
-      ["فطيرة شيكولاته وكاستر", 140, "c-q5"],
-      ["شيكولاته وموز وفراولة", 195, "c-q5"],
-      ["شكولاته ولبن وجوز هند", 165, "c-q5"],
-      ["كريب رومي مدخن (سموك ترك)", 110, "c-q6"],
-      ["كريب لحمة", 110, "c-q6"],
-      ["كريب برجر جامبو", 110, "c-q6"],
-      ["كريب ميكس لحوم", 150, "c-q6"],
-      ["كريب كفتة", 110, "c-q6"],
-      ["كريب ميكس فراخ", 150, "c-q6"],
-      ["كريب سوبر كرانشي", 130, "c-q6"],
-      ["باكيت بطاطس", 50, "c-q6"],
-      ["كريب بطاطس", 60, "c-q6"],
-      ["كريب مشروم", 90, "c-q6"],
-      ["كريب تونة", 90, "c-q6"],
-      ["كريب الجمبري", 250, "c-q6"],
-      ["كريب موتزريلا", 50, "c-q7"],
-      ["كريب جبنة رومي", 50, "c-q7"],
-      ["كريب جبنة كيري", 70, "c-q7"],
-      ["كريب عشاق الجبن", 70, "c-q7"],
-      ["كريب شيكولاته توينكز أو بوريو", 70, "c-q8"],
-      ["كريب شيكولاته وموز", 80, "c-q8"],
-      ["كريب شيكولاته ومكسرات", 80, "c-q8"],
-      ["كريب شيكولاته وقشطة وعسل", 90, "c-q8"],
-      ["كريب فواكة (فاكهة الموسم)", 90, "c-q8"],
-      ["صاروخ بالفراخ", 130, "c-q9"],
-      ["صاروخ سجق بلدي", 110, "c-q9"],
-      ["صاروخ سجق مدخن", 95, "c-q9"],
-      ["صاروخ بالمشروم", 100, "c-q9"],
-      ["صاروخ جبن مشكل", 95, "c-q9"],
-      ["صاروخ مكس لحوم", 150, "c-q9"],
-      ["صاروخ سجق اسكندراني", 80, "c-q9"],
-      ["صاروخ فراخ رانش", 150, "c-q9"],
-      ["صاروخ مشكل فراخ", 160, "c-q9"],
-      ["صاروخ جمبري", 300, "c-q9"],
-      ["صاروخ باللحمة", 100, "c-q9"],
-      ["صاروخ بالخضار", 80, "c-q9"],
-      ["صاروخ تونة", 100, "c-q9"],
-      ["سافت كراست", 30, "c-q10"],
-      ["طبق جبنة", 15, "c-q10"],
-      ["بطاطس مخللة", 10, "c-q10"],
-      ["تومية", 15, "c-q10"],
+      ["بيتزا سجق بلدي قطع (أصابع)", 200.0, "c-q1", ["135","200","270"]],
+      ["بيتزا مارجريتا", 125.0, "c-q1", ["85","125","170"]],
+      ["بيتزا عشاق الجبن", 150.0, "c-q1", ["100","150","200"]],
+      ["بيتزا سجق اسكندراني", 125.0, "c-q1", ["85","125","170"]],
+      ["بيتزا سجق مدخن", 150.0, "c-q1", ["100","150","200"]],
+      ["بيتزا سجق بلدي", 170.0, "c-q1", ["115","170","230"]],
+      ["بيتزا سوسيس", 150.0, "c-q1", ["100","150","200"]],
+      ["بيتزا باللحمة", 190.0, "c-q1", ["125","190","250"]],
+      ["بيتزا بسطرمة", 200.0, "c-q1", ["135","200","270"]],
+      ["بيتزا سلامي", 200.0, "c-q1", ["130","200","260"]],
+      ["بيتزا مشروم", 150.0, "c-q1", ["100","150","200"]],
+      ["بيتزا ميكس لحوم", 225.0, "c-q1", ["150","225","300"]],
+      ["بيتزا سوبر سوبريم", 225.0, "c-q1", ["150","225","300"]],
+      ["بيتزا رومي مدخن", 195.0, "c-q1", ["130","195","260"]],
+      ["بيتزا تونة", 165.0, "c-q1", ["110","165","220"]],
+      ["بيتزا سي فوود", 400.0, "c-q1", ["300","400","500"]],
+      ["بيتزا جمبري", 400.0, "c-q1", ["300","400","500"]],
+      ["حواوشي إيطالي", 190.0, "c-q1", ["125","190","250"]],
+      ["بيتزا فراخ", 195.0, "c-q2", ["130","195","260"]],
+      ["بيتزا فراخ باربكيو أو رانش", 225.0, "c-q2", ["150","225","300"]],
+      ["بيتزا فراخ بيج تيستي", 225.0, "c-q2", ["150","225","300"]],
+      ["بيتزا مشكل فراخ", 240.0, "c-q2", ["160","240","320"]],
+      ["بيتزا سجق بلدي قطع (أصابع)", 195.0, "c-q2", ["130","195","260"]],
+      ["بيتزا خضار", 120.0, "c-q2", ["80","120","160"]],
+      ["بيتزا مشكل جبن", 140.0, "c-q2", ["95","140","190"]],
+      ["بيتزا سجق اسكندراني", 120.0, "c-q2", ["80","120","160"]],
+      ["بيتزا سجق مدخن", 135.0, "c-q2", ["95","135","190"]],
+      ["بيتزا سجق بلدي فطيرة", 165.0, "c-q2", ["110","165","220"]],
+      ["بيتزا سوسيس", 145.0, "c-q2", ["95","145","190"]],
+      ["بيتزا باللحمة", 180.0, "c-q2", ["120","180","240"]],
+      ["بيتزا بسطرمة", 185.0, "c-q2", ["125","185","250"]],
+      ["بيتزا سلامي", 180.0, "c-q2", ["120","180","240"]],
+      ["بيتزا مشروم", 150.0, "c-q2", ["100","150","200"]],
+      ["بيتزا ميكس لحوم", 225.0, "c-q2", ["150","225","300"]],
+      ["بيتزا سوبر سوبريم", 200.0, "c-q2", ["150","200","300"]],
+      ["بيتزا رومي مدخن", 180.0, "c-q2", ["120","180","240"]],
+      ["بيتزا تونة", 150.0, "c-q2", ["100","150","200"]],
+      ["بيتزا سي فوود", 400.0, "c-q2", ["300","400","500"]],
+      ["بيتزا جمبري", 400.0, "c-q2", ["300","400","500"]],
+      ["شاورما فراخ أو لحمة (بيتزا شرقي)", 225.0, "c-q2", ["150","225","300"]],
+      ["فطيرة فراخ أو استريبس", 195.0, "c-q3", ["130","195","260"]],
+      ["فطيرة فراخ باربكيو أو رانش", 225.0, "c-q3", ["150","225","300"]],
+      ["فطيرة فراخ بيج تيستي", 225.0, "c-q3", ["150","225","300"]],
+      ["فطيرة مشكل فراخ", 240.0, "c-q3", ["160","240","320"]],
+      ["فطيرة سجق مدخن", 140.0, "c-q3", ["95","140","190"]],
+      ["فطيرة سجق بلدي فطيرة", 165.0, "c-q3", ["110","165","220"]],
+      ["فطيرة سوسيس", 140.0, "c-q3", ["95","140","190"]],
+      ["فطيرة باللحمة", 180.0, "c-q3", ["120","180","240"]],
+      ["فطيرة بسطرمة", 185.0, "c-q3", ["125","185","250"]],
+      ["فطيرة سلامي", 180.0, "c-q3", ["120","180","240"]],
+      ["فطيرة مشروم", 150.0, "c-q3", ["100","150","200"]],
+      ["فطيرة ميكس لحوم", 225.0, "c-q3", ["150","225","300"]],
+      ["فطيرة سوبر سوبريم", 225.0, "c-q3", ["150","225","300"]],
+      ["فطيرة رومي مدخن", 180.0, "c-q3", ["120","180","240"]],
+      ["فطيرة تونة", 150.0, "c-q3", ["100","150","200"]],
+      ["فطيرة سي فوود", 400.0, "c-q3", ["300","400","500"]],
+      ["فطيرة جمبري", 400.0, "c-q3", ["300","400","500"]],
+      ["شاورما فراخ أو لحمة (فطير حشو)", 225.0, "c-q3", ["150","225","300"]],
+      ["فطيرة فراخ كيري", 225.0, "c-q4", null],
+      ["فطيرة سجق بلدي كيري", 200.0, "c-q4", null],
+      ["فطيرة بسطرمة كيري", 215.0, "c-q4", null],
+      ["فطيرة زنجر كيري", 225.0, "c-q4", null],
+      ["سجق اسكندراني كيري", 150.0, "c-q4", null],
+      ["فطيرة مشلتت سادة", 250.0, "c-q4", ["150","250","350"]],
+      ["فطيرة جبنه رومي سادة", 130.0, "c-q4", ["90","130","180"]],
+      ["فطيرة جبنة رومي زيتون", 130.0, "c-q4", ["90","130","180"]],
+      ["جبنة رومي وزيتون وبيض", 130.0, "c-q4", null],
+      ["فطيرة جبنة قديمة قليوبي", 110.0, "c-q4", ["75","110","150"]],
+      ["فطيرة حلو باللبن والبلح", 135.0, "c-q5", ["90","135","180"]],
+      ["فطيرة حلو باللبن", 90.0, "c-q5", ["60","90","120"]],
+      ["فطيرة باللبن والحشو", 135.0, "c-q5", ["90","135","180"]],
+      ["فطيرة شكولاته بيضاء", 135.0, "c-q5", ["95","135","190"]],
+      ["فطيرة حلو سادة", 70.0, "c-q5", ["40","70","100"]],
+      ["فطيرة حلو بالبسبوسة", 105.0, "c-q5", ["70","105","140"]],
+      ["فطيرة بسبوسة وقشطة", 180.0, "c-q5", ["120","180","240"]],
+      ["فطيرة بسبوسة وكاستر", 120.0, "c-q5", ["90","120","180"]],
+      ["فطيرة محشية", 90.0, "c-q5", ["60","90","120"]],
+      ["فطيرة قشطة وعسل", 150.0, "c-q5", ["100","150","200"]],
+      ["قشطة وعسل ومكسرات", 185.0, "c-q5", ["125","185","250"]],
+      ["فطيرة بالكاستر سادة", 90.0, "c-q5", ["60","90","120"]],
+      ["فطيرة بالمربى والقشطة", 185.0, "c-q5", ["125","185","250"]],
+      ["فطيرة بالمربى والحشو", 150.0, "c-q5", ["100","150","200"]],
+      ["فطيرة بالمكسرات", 165.0, "c-q5", ["110","165","220"]],
+      ["فطيرة بسبوسة كاستر حشو", 165.0, "c-q5", ["110","165","220"]],
+      ["فطيرة اللوتس", 210.0, "c-q5", ["140","210","280"]],
+      ["فطيرة كاستر ولبن", 120.0, "c-q5", ["80","120","160"]],
+      ["قشطة وعسل وشيكولاته", 195.0, "c-q5", ["130","195","260"]],
+      ["فطيرة الشيكولاته والعسل", 150.0, "c-q5", ["105","150","200"]],
+      ["فطيرة بالكريمة", 105.0, "c-q5", ["70","105","140"]],
+      ["كريمة ومكسرات وفواكه", 145.0, "c-q5", ["100","145","190"]],
+      ["فطيرة مكس حلو القليوبي", 200.0, "c-q5", ["140","200","270"]],
+      ["فطيرة شيكولاته وكاستر", 140.0, "c-q5", ["95","140","190"]],
+      ["شيكولاته وموز وفراولة", 195.0, "c-q5", ["130","195","260"]],
+      ["شكولاته ولبن وجوز هند", 165.0, "c-q5", ["110","165","220"]],
+      ["كريب رومي مدخن (سموك ترك)", 110.0, "c-q6", null],
+      ["كريب لحمة", 110.0, "c-q6", null],
+      ["كريب برجر جامبو", 110.0, "c-q6", null],
+      ["كريب ميكس لحوم", 150.0, "c-q6", null],
+      ["كريب كفتة", 110.0, "c-q6", null],
+      ["كريب ميكس فراخ", 150.0, "c-q6", null],
+      ["كريب سوبر كرانشي", 130.0, "c-q6", null],
+      ["باكيت بطاطس", 50.0, "c-q6", ["30","50","60"]],
+      ["كريب بطاطس", 60.0, "c-q6", null],
+      ["كريب مشروم", 90.0, "c-q6", null],
+      ["كريب تونة", 90.0, "c-q6", null],
+      ["كريب الجمبري", 250.0, "c-q6", null],
+      ["كريب موتزريلا", 50.0, "c-q7", null],
+      ["كريب جبنة رومي", 50.0, "c-q7", null],
+      ["كريب جبنة كيري", 70.0, "c-q7", null],
+      ["كريب عشاق الجبن", 70.0, "c-q7", null],
+      ["كريب شيكولاته توينكز أو بوريو", 70.0, "c-q8", null],
+      ["كريب شيكولاته وموز", 80.0, "c-q8", null],
+      ["كريب شيكولاته ومكسرات", 80.0, "c-q8", null],
+      ["كريب شيكولاته وقشطة وعسل", 90.0, "c-q8", null],
+      ["كريب فواكة (فاكهة الموسم)", 90.0, "c-q8", null],
+      ["صاروخ بالفراخ", 130.0, "c-q9", null],
+      ["صاروخ سجق بلدي", 110.0, "c-q9", null],
+      ["صاروخ سجق مدخن", 95.0, "c-q9", null],
+      ["صاروخ بالمشروم", 100.0, "c-q9", null],
+      ["صاروخ جبن مشكل", 95.0, "c-q9", null],
+      ["صاروخ مكس لحوم", 150.0, "c-q9", null],
+      ["صاروخ سجق اسكندراني", 80.0, "c-q9", null],
+      ["صاروخ فراخ رانش", 150.0, "c-q9", null],
+      ["صاروخ مشكل فراخ", 160.0, "c-q9", null],
+      ["صاروخ جمبري", 300.0, "c-q9", null],
+      ["صاروخ باللحمة", 100.0, "c-q9", null],
+      ["صاروخ بالخضار", 80.0, "c-q9", null],
+      ["صاروخ تونة", 100.0, "c-q9", null],
+      ["سافت كراست", 30.0, "c-q10", null],
+      ["طبق جبنة", 15.0, "c-q10", null],
+      ["بطاطس مخللة", 10.0, "c-q10", null],
+      ["تومية", 15.0, "c-q10", null],
     ];
     return {
       v: 1,
@@ -207,9 +211,29 @@
         footer: "القليوبي — الطعم اللي ملوش منافس",
         theme: "gold",
         mode: "dark",
+        extras: [
+          { name: "جبنة زيادة", price: 15 },
+          { name: "تومية", price: 10 },
+          { name: "صوص حار", price: 5 },
+          { name: "مخلل", price: 5 },
+          { name: "بصل", price: 5 },
+        ],
       },
       categories: C,
-      items: I.map(([name, price, catId]) => ({ id: uid(), name, price, catId, active: true })),
+      items: I.map(([name, price, catId, sizes]) => ({
+        id: uid(),
+        name,
+        price,
+        catId,
+        active: true,
+        sizes: sizes
+          ? [
+              { label: "صغير", price: round2(sizes[0]) },
+              { label: "وسط", price: round2(sizes[1]) },
+              { label: "كبير", price: round2(sizes[2]) },
+            ]
+          : null,
+      })),
       orders: [],
       counter: 1,
       discountType: "amount",
@@ -218,7 +242,34 @@
   }
 
   /* ---------------- category visuals ---------------- */
-  const CAT_ICONS = ["c-burger", "c-sandwich", "c-grill", "c-chicken", "c-fries", "c-cold", "c-hot", "c-sweet", "c-fish"];
+  const CAT_ICONS = ["c-burger", "c-sandwich", "c-grill", "c-chicken", "c-fries", "c-cold", "c-hot", "c-sweet", "c-fish", "c-pizza", "c-crepe"];
+  const CAT_IMG = {
+    "c-q1": ["./c-q1.jpg", "./c-q1-b.jpg", "./c-q1-c.jpg", "./c-q1-d.jpg"],
+    "c-q2": ["./c-q2.jpg", "./c-q2-b.jpg"],
+    "c-q3": ["./c-q3.jpg"],
+    "c-q4": ["./c-q4.jpg"],
+    "c-q5": ["./c-q5.jpg"],
+    "c-q6": ["./c-q6.jpg"],
+    "c-q7": ["./c-q7.jpg"],
+    "c-q8": ["./c-q8.jpg"],
+    "c-q9": ["./c-q9.jpg"],
+    "c-q10": ["./c-q10.jpg"],
+  };
+  function catImage(cat, seed) {
+    const id = cat && cat.id;
+    let list = (cat && cat.img ? [cat.img] : CAT_IMG[id]) || CAT_IMG["c-q1"];
+    if (window.PAB_IMG && id) {
+      list = list.map((src) => {
+        const key = src.replace("./", "").replace(".jpg", "");
+        return window.PAB_IMG[key] || src;
+      });
+    }
+    if (!seed) return list[0];
+    let h = 7;
+    for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) % 9973;
+    return list[h % list.length];
+  }
+
   function catIconId(cat) {
     if (!cat) return "c-burger";
     if (cat.icon && cat.icon.indexOf("c-") === 0) return cat.icon;
@@ -244,6 +295,15 @@
         { shopName: "بيتزا وكريب القليوبي", phone: "", address: "", taxRate: 0, footer: "شكراً لزيارتكم", theme: "gold", mode: "dark" },
         parsed.settings || {}
       );
+      if (!Array.isArray(parsed.settings.extras)) {
+        parsed.settings.extras = [
+          { name: "جبنة زيادة", price: 15 },
+          { name: "تومية", price: 10 },
+          { name: "صوص حار", price: 5 },
+          { name: "مخلل", price: 5 },
+          { name: "بصل", price: 5 },
+        ];
+      }
       parsed.categories = parsed.categories || [];
       parsed.orders = parsed.orders || [];
       parsed.counter = parsed.counter || 1;
@@ -299,16 +359,20 @@
     );
     $("#menuEmpty").classList.toggle("hidden", list.length > 0);
     const inCart = {};
-    cart.forEach((l) => (inCart[l.itemId] = l.qty));
+    cart.forEach((l) => (inCart[l.itemId] = (inCart[l.itemId] || 0) + l.qty));
     grid.innerHTML = list
-      .map(
-        (i, idx) => `<button class="item-card" data-add="${i.id}" style="animation-delay:${Math.min(idx * 16, 260)}ms;--h:${catHue(db.categories.find((c) => c.id === i.catId))}">
+      .map((i) => {
+        const cat = db.categories.find((c) => c.id === i.catId);
+        const from = i.sizes && i.sizes.length ? i.sizes[0].price : i.price;
+        return `<button class="item-card" data-open="${i.id}" style="--h:${catHue(cat)}">
+          <div class="card-img"><img src="${catImage(cat, i.name)}" alt="${esc(i.name)}" loading="lazy" decoding="async" /></div>
           ${inCart[i.id] ? `<span class="item-qty">${inCart[i.id]}</span>` : ""}
-          <div class="item-emoji">${iconSVG(catIconId(db.categories.find((c) => c.id === i.catId)), "tile-ic")}</div>
-          <div class="item-name">${esc(i.name)}</div>
-          <div class="item-price">${round2(i.price).toFixed(2)}<small>ج.م</small></div>
-        </button>`
-      )
+          <div class="card-body">
+            <div class="item-name">${esc(i.name)}</div>
+            <div class="item-price"><b>${num(from)}</b><small>ج.م</small></div>
+          </div>
+        </button>`;
+      })
       .join("");
   }
 
@@ -322,11 +386,16 @@
     } else {
       empty.classList.add("hidden");
       wrap.innerHTML = cart
-        .map(
-          (l, idx) => `<div class="line">
+        .map((l, idx) => {
+          const bits = [];
+          if (l.size) bits.push(l.size);
+          if (l.extras && l.extras.length) bits.push(l.extras.map((e) => e.name).join(" + "));
+          const meta = bits.length ? bits.join(" · ") : "";
+          return `<div class="line">
             <div class="line-main">
               <div class="line-name">${esc(l.name)}</div>
-              <div class="line-meta">${round2(l.price).toFixed(2)} × ${l.qty}</div>
+              ${meta ? `<div class="line-tags">${esc(meta)}</div>` : ""}
+              <div class="line-meta">${num(l.price)} × ${l.qty}</div>
             </div>
             <div class="line-ctl">
               <div class="stepper">
@@ -335,10 +404,10 @@
                 <button data-inc="${idx}" aria-label="أكتر"><svg class="ic"><use href="#i-plus"/></svg></button>
               </div>
             </div>
-            <div class="line-total">${round2(l.price * l.qty).toFixed(2)}</div>
+            <div class="line-total">${num(l.price * l.qty)}</div>
             <button class="line-del" data-del="${idx}" aria-label="امسح"><svg class="ic"><use href="#i-x"/></svg></button>
-          </div>`
-        )
+          </div>`;
+        })
         .join("");
     }
     renderTotals();
@@ -349,7 +418,7 @@
     $("#sumSubtotal").textContent = money(t.subtotal);
     $("#sumTax").textContent = money(t.tax);
     const totalEl = $("#sumTotal");
-    const next = t.total.toFixed(2);
+    const next = num(t.total);
     if (totalEl.textContent.trim() !== next) {
       totalEl.textContent = next;
       totalEl.classList.remove("bump");
@@ -362,19 +431,123 @@
   }
 
   /* ---------------- cart ops ---------------- */
-  function addToCart(itemId) {
-    const item = db.items.find((i) => i.id === itemId);
-    if (!item) return;
-    const line = cart.find((l) => l.itemId === itemId);
-    if (line) line.qty += 1;
-    else cart.push({ itemId, name: item.name, price: round2(item.price), qty: 1 });
+  function addLine(item, size, extras, qty) {
+    const base = size ? round2(size.price) : round2(item.price);
+    const add = (extras || []).reduce((s, e) => s + round2(e.price), 0);
+    const price = round2(base + add);
+    const key = item.id + "|" + (size ? size.label : "") + "|" + (extras || []).map((e) => e.name).join(",");
+    const line = cart.find((l) => l.key === key);
+    if (line) line.qty += qty;
+    else
+      cart.push({
+        key,
+        itemId: item.id,
+        name: item.name,
+        size: size ? size.label : "",
+        extras: (extras || []).map((e) => ({ name: e.name, price: round2(e.price) })),
+        price,
+        qty,
+      });
     renderCart();
     renderMenu();
-    const card = $(`.item-card[data-add="${itemId}"]`);
-    if (card) {
-      card.classList.add("flash");
-      setTimeout(() => card.classList.remove("flash"), 160);
+  }
+
+  /* ---------------- item detail (size + extras) ---------------- */
+  function openItemDetail(itemId) {
+    const item = db.items.find((i) => i.id === itemId);
+    if (!item) return;
+    const cat = db.categories.find((c) => c.id === item.catId);
+    const sizes =
+      Array.isArray(item.sizes) && item.sizes.length ? item.sizes : [{ label: "", price: round2(item.price) }];
+    const extras = item.catId === "c-q10" ? [] : db.settings.extras || [];
+    const defSize = sizes.length === 3 ? 1 : 0;
+
+    const sizeHTML = sizes
+      .map(
+        (s, i) => `<button class="size-opt ${i === defSize ? "active" : ""}" data-size="${i}">
+          <span>${esc(s.label || "سعر")}</span><b>${num(s.price)} ج.م</b>
+        </button>`
+      )
+      .join("");
+    const extraHTML = extras.length
+      ? extras
+          .map(
+            (e, i) => `<label class="extra">
+              <input type="checkbox" data-extra="${i}" />
+              <span class="extra-name">${esc(e.name)}</span>
+              <b class="extra-price">+${num(e.price)}</b>
+            </label>`
+          )
+          .join("")
+      : "";
+
+    openModal(
+      `<div class="sheet">
+        <div class="sheet-img">
+          <img src="${catImage(cat, item.name)}" alt="${esc(item.name)}" />
+          <button class="sheet-x" data-close aria-label="قفل"><svg class="ic"><use href="#i-x"/></svg></button>
+          <div class="sheet-cat">${esc(cat ? cat.name : "")}</div>
+        </div>
+        <div class="sheet-body">
+          <h3 class="sheet-title">${esc(item.name)}</h3>
+          ${sizes.length > 1 ? `<div class="field-label">الحجم</div><div class="size-opts" id="sizeOpts">${sizeHTML}</div>` : ""}
+          ${extraHTML ? `<div class="field-label">إضافات</div><div class="extra-list" id="extraList">${extraHTML}</div>` : ""}
+          <div class="sheet-foot">
+            <div class="qty-box">
+              <button data-q="-1" aria-label="أقل"><svg class="ic"><use href="#i-minus"/></svg></button>
+              <span id="detailQty">1</span>
+              <button data-q="1" aria-label="أكتر"><svg class="ic"><use href="#i-plus"/></svg></button>
+            </div>
+            <button class="btn primary big" id="detailAdd">أضف للأوردر · <span id="detailTotal">${num(sizes[defSize].price)} ج.م</span></button>
+          </div>
+        </div>
+      </div>`,
+      true
+    );
+    $("#modal").classList.add("sheet-modal");
+
+    let sizeIdx = defSize;
+    let qty = 1;
+
+    function currentPrice() {
+      const size = sizes.length > 1 ? sizes[sizeIdx] : sizes[0];
+      let p = round2(size.price);
+      $$("#extraList input:checked").forEach((c) => (p += round2(extras[+c.dataset.extra].price)));
+      return round2(p);
     }
+    function refresh() {
+      $("#detailQty").textContent = qty;
+      $("#detailTotal").textContent = num(currentPrice() * qty) + " ج.م";
+    }
+    if (sizes.length > 1) {
+      $("#sizeOpts").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-size]");
+        if (!b) return;
+        sizeIdx = +b.dataset.size;
+        $$("#sizeOpts .size-opt").forEach((x) => x.classList.toggle("active", x === b));
+        refresh();
+      });
+    }
+    $("#modal").addEventListener("change", (e) => {
+      if (e.target.matches("[data-extra]")) refresh();
+    });
+    $("#modal").addEventListener("click", (e) => {
+      const q = e.target.closest("[data-q]");
+      if (q) {
+        qty = Math.max(1, qty + Number(q.dataset.q));
+        refresh();
+      }
+      if (e.target.closest("[data-close]")) closeModal();
+    });
+    $("#detailAdd").addEventListener("click", () => {
+      const size = sizes.length > 1 ? sizes[sizeIdx] : null;
+      const chosen = [];
+      $$("#extraList input:checked").forEach((c) => chosen.push(extras[+c.dataset.extra]));
+      addLine(item, size, chosen, qty);
+      closeModal();
+      toast("اتضاف: " + item.name, "ok");
+    });
+    refresh();
   }
 
   /* ---------------- receipt ---------------- */
@@ -382,13 +555,16 @@
     const s = db.settings;
     const payTxt = order.payment === "visa" ? "فيزا" : "كاش";
     const lines = order.lines
-      .map(
-        (l) => `<tr>
+      .map((l) => {
+        const bits = [];
+        if (l.size) bits.push(l.size);
+        if (l.extras && l.extras.length) bits.push(l.extras.map((e) => e.name).join(" + "));
+        return `<tr>
           <td class="qty">${l.qty}</td>
-          <td>${esc(l.name)}</td>
-          <td class="amt">${round2(l.price * l.qty).toFixed(2)}</td>
-        </tr>`
-      )
+          <td>${esc(l.name)}${bits.length ? `<i class="rsub">${esc(bits.join(" · "))}</i>` : ""}</td>
+          <td class="amt">${num(l.price * l.qty)}</td>
+        </tr>`;
+      })
       .join("");
     const mark = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <rect x="2" y="2" width="96" height="96" rx="26" fill="none" stroke="#000" stroke-width="5"/>
@@ -408,10 +584,10 @@
         <tbody>${lines}</tbody>
       </table>
       <hr/>
-      <div class="tot"><span>الإجمالي الفرعي</span><span>${round2(order.subtotal).toFixed(2)}</span></div>
-      ${order.discount > 0 ? `<div class="tot"><span>خصم</span><span>-${round2(order.discount).toFixed(2)}</span></div>` : ""}
-      ${order.tax > 0 ? `<div class="tot"><span>ضريبة (${order.taxRate}%)</span><span>${round2(order.tax).toFixed(2)}</span></div>` : ""}
-      <div class="tot grand"><span>الإجمالي</span><span>${round2(order.total).toFixed(2)} ج.م</span></div>
+      <div class="tot"><span>الإجمالي الفرعي</span><span>${num(order.subtotal)}</span></div>
+      ${order.discount > 0 ? `<div class="tot"><span>خصم</span><span>-${num(order.discount)}</span></div>` : ""}
+      ${order.tax > 0 ? `<div class="tot"><span>ضريبة (${order.taxRate}%)</span><span>${num(order.tax)}</span></div>` : ""}
+      <div class="tot grand"><span>الإجمالي</span><span>${num(order.total)} ج.م</span></div>
       <div class="tot"><span>طريقة الدفع</span><span>${payTxt}</span></div>
       <div class="foot">${esc(s.footer || "")}</div>
       <div class="foot" style="opacity:.65;font-size:8.5px;letter-spacing:.18em">PABLOX CASHIER SYSTEM</div>
@@ -456,7 +632,14 @@
       id: uid(),
       no: db.counter,
       ts: new Date().toISOString(),
-      lines: cart.map((l) => ({ itemId: l.itemId, name: l.name, price: l.price, qty: l.qty })),
+      lines: cart.map((l) => ({
+        itemId: l.itemId,
+        name: l.name,
+        price: l.price,
+        qty: l.qty,
+        size: l.size || "",
+        extras: l.extras || [],
+      })),
       subtotal: t.subtotal,
       discount: t.discount,
       tax: t.tax,
@@ -543,7 +726,9 @@
        <div class="form-grid">
          <label class="wide">اسم الصنف<input id="fName" class="input" value="${item ? esc(item.name) : ""}" placeholder="مثال: تشيز برجر" /></label>
          <label>القسم<select id="fCat" class="input">${opts}</select></label>
-         <label>السعر (ج.م)<input id="fPrice" class="input" type="number" min="0" step="0.5" value="${item ? item.price : ""}" inputmode="decimal" /></label>
+         <label>السعر وسط (ج.م)<input id="fPrice" class="input" type="number" min="0" step="0.5" value="${item ? item.price : ""}" inputmode="decimal" /></label>
+         <label>سعر صغير (اختياري)<input id="fPriceS" class="input" type="number" min="0" step="0.5" value="${item && item.sizes ? item.sizes[0].price : ""}" inputmode="decimal" /></label>
+         <label>سعر كبير (اختياري)<input id="fPriceL" class="input" type="number" min="0" step="0.5" value="${item && item.sizes ? item.sizes[2].price : ""}" inputmode="decimal" /></label>
          <label>الحالة<select id="fActive" class="input">
             <option value="1" ${!item || item.active ? "selected" : ""}>متاح</option>
             <option value="0" ${item && !item.active ? "selected" : ""}>موقوف</option>
@@ -563,8 +748,18 @@
       if (!name) return toast("اكتب اسم الصنف", "err");
       if (!(price >= 0)) return toast("اكتب سعر صح", "err");
       if (!db.categories.length) return toast("اعمل قسم الأول", "err");
-      if (isNew) db.items.push({ id: uid(), name, price, catId, active });
-      else Object.assign(item, { name, price, catId, active });
+      const ps = $("#fPriceS").value.trim();
+      const pl = $("#fPriceL").value.trim();
+      const sizes =
+        ps || pl
+          ? [
+              { label: "صغير", price: ps ? round2(ps) : price },
+              { label: "وسط", price },
+              { label: "كبير", price: pl ? round2(pl) : price },
+            ]
+          : null;
+      if (isNew) db.items.push({ id: uid(), name, price, catId, active, sizes });
+      else Object.assign(item, { name, price, catId, active, sizes });
       save();
       closeModal();
       renderManage();
@@ -635,7 +830,7 @@
             <div class="order-sub">${fmtDate(o.ts)} — ${fmtTime(o.ts)} · ${n} قطعة</div>
           </div>
           <div style="text-align:left">
-            <div class="order-total">${round2(o.total).toFixed(2)} ج.م</div>
+            <div class="order-total">${num(o.total)} ج.م</div>
             <div class="order-sub"><span class="pill ${o.payment}">${o.payment === "visa" ? "فيزا" : "كاش"}</span></div>
           </div>
           <div class="order-actions">
@@ -690,10 +885,10 @@
 
     const max = Math.max(cash, visa, 1);
     $("#rPayments").innerHTML = `
-      <div class="split-row"><span class="lbl">كاش</span><div class="bar"><i class="cash" style="width:${(cash / max) * 100}%"></i></div><span class="val">${cash.toFixed(2)} ج.م</span></div>
-      <div class="split-row"><span class="lbl">فيزا</span><div class="bar"><i class="visa" style="width:${(visa / max) * 100}%"></i></div><span class="val">${visa.toFixed(2)} ج.م</span></div>
+      <div class="split-row"><span class="lbl">كاش</span><div class="bar"><i class="cash" style="width:${(cash / max) * 100}%"></i></div><span class="val">${num(cash)} ج.م</span></div>
+      <div class="split-row"><span class="lbl">فيزا</span><div class="bar"><i class="visa" style="width:${(visa / max) * 100}%"></i></div><span class="val">${num(visa)} ج.م</span></div>
       <div class="split-row" style="border-top:1px solid var(--line);padding-top:10px;margin-top:2px">
-        <span class="lbl">إجمالي</span><div class="bar" style="visibility:hidden"></div><span class="val">${total.toFixed(2)} ج.م</span></div>`;
+        <span class="lbl">إجمالي</span><div class="bar" style="visibility:hidden"></div><span class="val">${num(total)} ج.م</span></div>`;
 
     const agg = {};
     list.forEach((o) =>
@@ -722,7 +917,7 @@
     let hh = "";
     for (let h = 0; h < 24; h++) {
       const pct = (hours[h] / hmax) * 100;
-      hh += `<div class="hour" title="${h}:00 — ${round2(hours[h]).toFixed(2)} ج.م"><i data-h="${Math.max(pct, 1.5)}" style="height:0"></i><span>${h}</span></div>`;
+      hh += `<div class="hour" title="${h}:00 — ${num(hours[h])} ج.م"><i data-h="${Math.max(pct, 1.5)}" style="height:0"></i><span>${h}</span></div>`;
     }
     $("#rHours").innerHTML = hh;
     requestAnimationFrame(() => {
@@ -851,8 +1046,8 @@
   });
 
   $("#itemGrid").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-add]");
-    if (b) addToCart(b.dataset.add);
+    const b = e.target.closest("[data-open]");
+    if (b) openItemDetail(b.dataset.open);
   });
 
   $("#cartLines").addEventListener("click", (e) => {
