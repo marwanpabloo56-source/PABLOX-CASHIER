@@ -77,7 +77,10 @@
 
 <!-- شاشة البداية -->
 <div class="splash" id="splash">
-  <img class="splash-logo" id="splashLogo" alt="PABLOX" />
+  <div class="splash-logo-wrap">
+    <img class="splash-logo" id="splashLogo" alt="PABLOX" />
+    <span class="splash-shine" aria-hidden="true"></span>
+  </div>
   <div class="splash-tag">CASHIER&nbsp;SYSTEM</div>
   <div class="splash-bar"><i></i></div>
 </div>
@@ -335,6 +338,12 @@
         <button data-mode="dark" class="active">داكن</button>
         <button data-mode="light">فاتح</button>
       </div>
+      <div class="field-label" style="margin-top:16px">صوت الأزرار</div>
+      <div class="seg mode-seg" id="soundSeg">
+        <button data-sound="on" class="active">مفتوح</button>
+        <button data-sound="off">مقفول</button>
+      </div>
+      <p class="muted small" style="margin-top:8px">تكة خفيفة عند إضافة صنف وعند إتمام الأوردر — تقدر تقفلها في أي وقت.</p>
     </div>
 
     <div class="panel narrow">
