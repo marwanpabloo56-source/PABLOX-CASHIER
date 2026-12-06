@@ -705,7 +705,7 @@
         return `<tr>
           <td style="--h:${catHue(cat)}">${iconSVG(catIconId(cat), "row-ic")} <b>${esc(i.name)}</b></td>
           <td class="muted">${esc(cat ? cat.name : "—")}</td>
-          <td class="num"><b>${round2(i.price).toFixed(2)}</b></td>
+          <td class="num"><b>${num(i.price)}</b></td>
           <td><span class="pill ${i.active ? "on" : "off"}">${i.active ? "متاح" : "موقوف"}</span></td>
           <td class="num">
             <button class="icon-btn" data-edititem="${i.id}" title="تعديل"><svg class="ic"><use href="#i-edit"/></svg></button>
@@ -906,7 +906,7 @@
       ? top
           .map(
             ([name, v]) =>
-              `<div class="top-row"><span class="nm">${esc(name)}</span><span class="qy">${v.qty}×</span><span class="tt">${round2(v.total).toFixed(2)}</span></div>`
+              `<div class="top-row"><span class="nm">${esc(name)}</span><span class="qy">${v.qty}×</span><span class="tt">${num(v.total)}</span></div>`
           )
           .join("")
       : `<p class="muted small">مفيش مبيعات في اليوم ده</p>`;
@@ -939,9 +939,9 @@
         fmtTime(o.ts),
         o.lines.map((l) => `${l.name} x${l.qty}`).join(" | "),
         o.lines.reduce((s, l) => s + l.qty, 0),
-        round2(o.subtotal).toFixed(2),
-        round2(o.discount).toFixed(2),
-        round2(o.total).toFixed(2),
+        num(o.subtotal),
+        num(o.discount),
+        num(o.total),
         o.payment === "visa" ? "فيزا" : "كاش",
       ]);
     });
@@ -1331,7 +1331,7 @@
     const from = Number(el.dataset.val || 0);
     el.dataset.val = to;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || from === to) {
-      el.innerHTML = to.toFixed(2) + suffixHTML;
+      el.innerHTML = num(to) + suffixHTML;
       return;
     }
     const dur = 520;
@@ -1340,7 +1340,7 @@
       const k = Math.min(1, (now - t0) / dur);
       const e = 1 - Math.pow(1 - k, 3);
       const v = from + (to - from) * e;
-      el.innerHTML = v.toFixed(2) + suffixHTML;
+      el.innerHTML = num(v) + suffixHTML;
       if (k < 1) requestAnimationFrame(step);
     }
     requestAnimationFrame(step);
