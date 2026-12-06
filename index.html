@@ -347,6 +347,39 @@
     </div>
 
     <div class="panel narrow">
+      <div class="panel-head"><h2>الطباعة</h2></div>
+      <p class="muted small">إعدادات بون الكاشير. بتشتغل مع أي برنتر حراري متسطب على ويندوز من درايفره.</p>
+      <div class="field-label">مقاس الورق</div>
+      <div class="seg mode-seg" id="paperSeg">
+        <button data-paper="58">58mm</button>
+        <button data-paper="80" class="active">80mm</button>
+      </div>
+      <div class="field-label" style="margin-top:16px">حجم الخط</div>
+      <div class="seg mode-seg" id="fontSeg">
+        <button data-pfont="small">صغير</button>
+        <button data-pfont="normal" class="active">عادي</button>
+        <button data-pfont="large">كبير</button>
+      </div>
+      <div class="field-label" style="margin-top:16px">الهوامش</div>
+      <div class="seg mode-seg" id="marginSeg">
+        <button data-pmargin="narrow">ضيق</button>
+        <button data-pmargin="normal" class="active">عادي</button>
+        <button data-pmargin="wide">واسع</button>
+      </div>
+      <div class="field-label" style="margin-top:16px">عدد النسخ</div>
+      <div class="seg mode-seg" id="copiesSeg">
+        <button data-copies="1" class="active">نسخة</button>
+        <button data-copies="2">2</button>
+        <button data-copies="3">3</button>
+      </div>
+      <div class="print-actions">
+        <button class="btn" id="pdfPrint"><svg class="ic"><use href="#i-download"/></svg> حفظ PDF</button>
+        <button class="btn primary" id="testPrint"><svg class="ic"><use href="#i-print"/></svg> تجربة طباعة</button>
+      </div>
+      <p class="muted small" style="margin-top:10px">لو مفيش برنتر متسطب: اضغط "حفظ PDF" واختار "حفظ كـ PDF" من نافذة الطباعة. تقدر تعيد طباعة أي فاتورة من شاشة الأوردرات.</p>
+    </div>
+
+    <div class="panel narrow">
       <div class="panel-head"><h2>البيانات والنسخ الاحتياطي</h2></div>
       <p class="muted small">كل حاجة بتتحفظ على الجهاز ده نفسه، فالبرنامج شغال من غير إنترنت. خد نسخة احتياطية كل فترة.</p>
       <div class="btn-row">
