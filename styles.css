@@ -1151,11 +1151,12 @@ body.light .tbl tbody tr:hover{background:rgba(19,23,34,.03)}
 .panel-head{gap:14px}
 
 /* settings: two-column editorial layout instead of one narrow stack */
-#view-settings{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}
+#view-settings.active{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}
+#view-settings:not(.active){display:none}
 #view-settings .page-hero{grid-column:1/-1;margin-bottom:2px}
 #view-settings .panel.narrow{max-width:none;margin:0;width:auto}
 #view-settings .panel:first-of-type{grid-column:1/-1}
-@media(max-width:1000px){#view-settings{grid-template-columns:1fr}}
+@media(max-width:1000px){#view-settings.active{grid-template-columns:1fr}}
 .swatch{white-space:nowrap;min-width:112px;justify-content:center}
 .swatch::before{width:16px;height:16px}
 
@@ -1222,3 +1223,14 @@ body.light .key-row kbd{color:var(--accent3)}
   .splash-shine{animation:none;opacity:0}
   .line,.item-card.flash{animation:none}
 }
+
+/* v4.4 — print settings */
+.print-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.print-actions .btn{flex:1 1 150px;justify-content:center}
+#printArea .receipt + .receipt{margin-top:0}
+
+/* receipt header columns */
+#printArea .receipt thead th{white-space:nowrap}
+#printArea .receipt thead th.hq{width:34px;text-align:right;padding-left:6px}
+#printArea .receipt thead th.ha{text-align:left}
+#printArea .receipt tbody td.qty{width:34px;text-align:right;padding-left:6px}
