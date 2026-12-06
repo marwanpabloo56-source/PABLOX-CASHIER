@@ -307,6 +307,8 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
           { name: "بصل", price: 5 },
         ];
       }
+      if (!Array.isArray(parsed.stores)) parsed.stores = [];
+      if (typeof parsed.activeStore !== "string") parsed.activeStore = "";
       parsed.categories = parsed.categories || [];
       parsed.orders = parsed.orders || [];
       parsed.counter = parsed.counter || 1;
@@ -400,7 +402,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
         const cat = db.categories.find((c) => c.id === i.catId);
         const from = i.sizes && i.sizes.length ? i.sizes[0].price : i.price;
         return `<button class="item-card" data-open="${i.id}" style="--h:${catHue(cat)}">
-          <div class="card-img"><img src="${catImage(cat, i.name)}" alt="${esc(i.name)}" loading="lazy" decoding="async" /></div>
+          <div class="card-img"><img src="${catImage(cat, i.name)}" alt="${esc(i.name)}" loading="lazy" decoding="async" /><span class="add-dot" aria-hidden="true"><svg class="ic"><use href="#i-plus"/></svg></span></div>
           ${inCart[i.id] ? `<span class="item-qty">${inCart[i.id]}</span>` : ""}
           <div class="card-body">
             <div class="item-name">${esc(i.name)}</div>
@@ -641,9 +643,8 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
         </tr>`;
       })
       .join("");
-    const mark = window.PAB_LOGO && window.PAB_LOGO.dark
-      ? `<img class="rlogo" src="${window.PAB_LOGO.dark}" alt="PABLOX" />`
-      : `<b>PABLOX</b>`;
+    const logoSrc = s.logo || (window.PAB_LOGO && window.PAB_LOGO.dark) || "";
+    const mark = logoSrc ? `<img class="rlogo" src="${logoSrc}" alt="${esc(shopLabel(s))}" />` : `<b>${esc(shopLabel(s))}</b>`;
     return `<div class="receipt" dir="rtl">
       <div class="brandline">${mark}</div>
       <div class="c shop">${esc(shopLabel(s))}</div>
@@ -666,6 +667,195 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
       <div class="foot">${esc(s.footer || "")}</div>
       <div class="foot" style="opacity:.65;font-size:8.5px;letter-spacing:.18em">PABLOX CASHIER SYSTEM</div>
     </div>`;
+  }
+
+  const STORE_COLORS = [
+    { name: "بنفسجي", c1: "#e9d5ff", c2: "#a855f7", c3: "#7c4dff", rgb: "168,85,247", rgb2: "124,77,255" },
+    { name: "أحمر", c1: "#fecdd3", c2: "#f43f5e", c3: "#be123c", rgb: "244,63,94", rgb2: "190,18,60" },
+    { name: "برتقالي", c1: "#ffd9a8", c2: "#f97316", c3: "#b45309", rgb: "249,115,22", rgb2: "180,83,9" },
+    { name: "أخضر", c1: "#bbf7d0", c2: "#12b76a", c3: "#047857", rgb: "18,183,106", rgb2: "4,120,87" },
+    { name: "أزرق", c1: "#cffafe", c2: "#22d3ee", c3: "#0e7490", rgb: "34,211,238", rgb2: "14,116,144" },
+    { name: "ذهبي", c1: "#fde68a", c2: "#f59e0b", c3: "#b45309", rgb: "245,158,11", rgb2: "180,83,9" },
+  ];
+
+  function snapshotStore() {
+    if (!db.stores || !db.stores.length) return;
+    const st = db.stores.filter((x) => x.id === db.activeStore)[0] || db.stores[0];
+    if (!st) return;
+    Object.assign(st, {
+      name: db.settings.shopName,
+      logo: db.settings.logo || "",
+      accent: db.settings.accent || null,
+      theme: db.settings.theme,
+      footer: db.settings.footer,
+      phone: db.settings.phone,
+      address: db.settings.address,
+      taxRate: db.settings.taxRate,
+      categories: db.categories,
+      items: db.items,
+      orders: db.orders,
+      counter: db.counter,
+    });
+  }
+
+  function ensureStores() {
+    if (!Array.isArray(db.stores)) db.stores = [];
+    if (!db.stores.length) {
+      const st = { id: uid(), name: db.settings.shopName };
+      db.stores.push(st);
+      db.activeStore = st.id;
+      snapshotStore();
+    } else if (!db.activeStore || !db.stores.filter((x) => x.id === db.activeStore).length) {
+      db.activeStore = db.stores[0].id;
+    }
+  }
+
+  function loadStore(id) {
+    const st = db.stores.filter((x) => x.id === id)[0];
+    if (!st) return;
+    snapshotStore();
+    db.activeStore = st.id;
+    db.settings.shopName = st.name || "مطعم";
+    db.settings.logo = st.logo || "";
+    db.settings.accent = st.accent || null;
+    db.settings.theme = st.theme || "violet";
+    db.settings.footer = st.footer || "شكراً لزيارتكم";
+    db.settings.phone = st.phone || "";
+    db.settings.address = st.address || "";
+    db.settings.taxRate = st.taxRate || 0;
+    db.categories = st.categories || [];
+    db.items = st.items || [];
+    db.orders = st.orders || [];
+    db.counter = st.counter || 1;
+    cart = [];
+    activeCat = "all";
+    searchTerm = "";
+  }
+
+  function renderStores() {
+    const box = $("#storeList");
+    if (!box) return;
+    box.innerHTML = db.stores
+      .map((st) => {
+        const on = st.id === db.activeStore;
+        const col = (st.accent && st.accent.c2) || "#a855f7";
+        return `<button class="store-item ${on ? "on" : ""}" data-store="${st.id}">
+          <span class="store-dot" style="background:${col}"></span>
+          <span class="store-name">${esc(st.name)}</span>
+          ${on ? '<span class="store-badge">الحالي</span>' : ""}
+        </button>`;
+      })
+      .join("");
+  }
+
+  function refreshAll() {
+    applyTheme();
+    renderStores();
+    renderSettings();
+    renderMenu();
+    renderCart();
+    renderManage();
+    renderOrders();
+    renderReport();
+    $("#shopName").textContent = db.settings.shopName || "";
+  }
+
+  function downscaleImage(file, cb) {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 520;
+        const k = Math.min(1, max / (img.width || max));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round((img.width || max) * k);
+        cv.height = Math.round((img.height || max) * k);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        try {
+          cb(cv.toDataURL("image/png"));
+        } catch (e) {
+          cb(fr.result);
+        }
+      };
+      img.onerror = () => cb(fr.result);
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+
+  function storeWizard() {
+    openModal(
+      `<h3>مطعم جديد</h3>
+       <p class="muted small" style="margin:-6px 0 14px">اكتب الاسم، ارفع اللوجو، اختار اللون، وحدد الأقسام — والباقي أصناف وأسعار من شاشة المنيو.</p>
+       <div class="form-grid">
+         <label class="wide">اسم المطعم<input id="sName" class="input" placeholder="مثال: كشري التحرير" /></label>
+         <div class="wide">
+           <div class="field-label">لوجو المطعم (اختياري)</div>
+           <label class="logo-drop" for="sLogo"><span id="sPrev" class="logo-prev">اضغط لاختيار صورة</span></label>
+           <input id="sLogo" type="file" accept="image/*" class="hidden" />
+         </div>
+         <div class="wide">
+           <div class="field-label">لون المطعم</div>
+           <div class="store-swatches" id="sColors">
+             ${STORE_COLORS.map((c, i) => `<button type="button" class="store-swatch ${i === 0 ? "active" : ""}" data-ci="${i}" style="--sw:${c.c2}"><span style="background:${c.c2}"></span>${c.name}</button>`).join("")}
+           </div>
+         </div>
+         <label class="wide">أقسام مبدئية (افصل بفاصلة)<input id="sCats" class="input" placeholder="برجر، مشويات، مشروبات" /></label>
+       </div>
+       <div class="modal-actions">
+         <button class="btn primary" id="sSave">إنشاء المطعم</button>
+         <button class="btn" id="sCancel">إلغاء</button>
+       </div>`
+    );
+    let logo = "";
+    let colorIdx = 0;
+    $("#sCancel").addEventListener("click", closeModal);
+    $("#sLogo").addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      downscaleImage(f, (data) => {
+        logo = data;
+        $("#sPrev").innerHTML = `<img src="${data}" alt="logo" />`;
+        $("#sPrev").classList.add("has");
+      });
+    });
+    $("#sColors").addEventListener("click", (e) => {
+      const b = e.target.closest(".store-swatch");
+      if (!b) return;
+      colorIdx = parseInt(b.dataset.ci, 10) || 0;
+      $$("#sColors .store-swatch").forEach((x) => x.classList.toggle("active", x === b));
+    });
+    $("#sSave").addEventListener("click", () => {
+      const name = $("#sName").value.trim();
+      if (!name) return toast("اكتب اسم المطعم", "err");
+      const raw = $("#sCats").value.trim();
+      const cats = raw
+        ? raw.split(/[,،]/).map((x) => x.trim()).filter(Boolean)
+        : [];
+      const col = STORE_COLORS[colorIdx];
+      snapshotStore();
+      const st = {
+        id: uid(),
+        name,
+        logo,
+        accent: { c1: col.c1, c2: col.c2, c3: col.c3, rgb: col.rgb, rgb2: col.rgb2 },
+        theme: db.settings.theme,
+        footer: "شكراً لزيارتكم",
+        phone: "",
+        address: "",
+        taxRate: 0,
+        categories: cats.map((n) => ({ id: uid(), name: n, icon: "c-burger" })),
+        items: [],
+        orders: [],
+        counter: 1,
+      };
+      db.stores.push(st);
+      loadStore(st.id);
+      save();
+      closeModal();
+      refreshAll();
+      toast("تم إنشاء " + name + " — ضيف أصنافه من المنيو", "ok");
+    });
   }
 
   function printPrefs() {
@@ -1101,7 +1291,10 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     { id: "warm", name: "دفا ترابي", c1: "#ffd9a8", c2: "#f97316", c3: "#b45309", rgb: "249,115,22", rgb2: "180,83,9", mode: "dark", bg: "#100c09", bg2: "#181310" },
   ];
   function currentTheme() {
-    return THEMES.filter((t) => t.id === db.settings.theme)[0] || THEMES[0];
+    const a = db && db.settings && db.settings.accent;
+    const base = THEMES.filter((t) => t.id === db.settings.theme)[0] || THEMES[0];
+    if (a && a.c1) return Object.assign({}, base, { c1: a.c1, c2: a.c2, c3: a.c3, rgb: a.rgb, rgb2: a.rgb2 });
+    return base;
   }
   function applyTheme() {
     const t = currentTheme();
@@ -1120,7 +1313,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", light ? "#eef0f6" : "#08090d");
     const logo = window.PAB_LOGO || {};
-    const src = light ? logo.dark : logo.white;
+    const src = db.settings.logo || (light ? logo.dark : logo.white);
     const hb = document.getElementById("brandLogo");
     if (hb && src) hb.src = src;
     const sp = document.getElementById("splashLogo");
@@ -1137,6 +1330,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     ).join("");
     $$("#themeMode button").forEach((b) => b.classList.toggle("active", b.dataset.mode === (db.settings.mode || "dark")));
     $$("#soundSeg button").forEach((b) => b.classList.toggle("active", (b.dataset.sound === "on") === (db.settings.sound !== false)));
+    renderStores();
     const pp = printPrefs();
     $$("#paperSeg button").forEach((b) => b.classList.toggle("active", b.dataset.paper === pp.paper));
     $$("#fontSeg button").forEach((b) => b.classList.toggle("active", b.dataset.pfont === pp.font));
@@ -1245,6 +1439,21 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     renderMenu();
   });
 
+  const storeListEl = $("#storeList");
+  if (storeListEl)
+    storeListEl.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-store]");
+      if (!b) return;
+      const id = b.dataset.store;
+      if (id === db.activeStore) return;
+      snapshotStore();
+      loadStore(id);
+      save();
+      refreshAll();
+      toast("بقيت على " + db.settings.shopName, "ok");
+    });
+  const newStoreBtn = $("#newStore");
+  if (newStoreBtn) newStoreBtn.addEventListener("click", storeWizard);
   $("#addItem").addEventListener("click", () => itemForm(null));
   $("#addCat").addEventListener("click", () => catForm(null));
   $("#searchItems").addEventListener("input", renderManage);
@@ -1589,7 +1798,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
 
   /* ---------------- boot ---------------- */
   db = load();
-  window.__PABDB = () => ({print: db.settings.print, raw: localStorage.getItem(DB_KEY)});
+  ensureStores();
   applyTheme();
   applyPrintStyle();
   $("#reportDate").value = dateKey(new Date());
