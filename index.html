@@ -77,8 +77,7 @@
 
 <!-- شاشة البداية -->
 <div class="splash" id="splash">
-  <svg class="splash-mark"><use href="#i-mark"/></svg>
-  <div class="splash-word">PABLOX</div>
+  <img class="splash-logo" id="splashLogo" alt="PABLOX" />
   <div class="splash-tag">CASHIER&nbsp;SYSTEM</div>
   <div class="splash-bar"><i></i></div>
 </div>
@@ -86,14 +85,22 @@
 <div class="aurora" aria-hidden="true"><span class="a1"></span><span class="a2"></span><span class="a3"></span></div>
 
 <header class="topbar">
-  <div class="brand">
-    <svg class="mark"><use href="#i-mark"/></svg>
-    <div class="brand-txt">
-      <div class="brand-name">PABLOX</div>
-      <div class="brand-sub"><span id="shopName">كاشير</span></div>
+  <div class="tb-row">
+    <div class="brand">
+      <img class="brand-logo" id="brandLogo" alt="PABLOX" />
+      <div class="brand-txt">
+        <div class="brand-name" id="shopName">بيتزا وكريب القليوبي</div>
+        <div class="brand-sub">PABLOX CASHIER</div>
+      </div>
+    </div>
+    <div class="topbar-end">
+      <button class="btn ghost small hidden" id="installBtn"><svg class="ic"><use href="#i-install"/></svg> تثبيت</button>
+      <div class="clock">
+        <div class="clock-time" id="clockTime">--:--</div>
+        <div class="clock-date" id="clockDate">—</div>
+      </div>
     </div>
   </div>
-
   <nav class="tabs" id="tabs" aria-label="أقسام البرنامج">
     <span class="tab-ind" id="tabInd" aria-hidden="true"></span>
     <button class="tab active" data-view="pos"><svg class="ic"><use href="#i-cart"/></svg> الكاشير</button>
@@ -102,14 +109,6 @@
     <button class="tab" data-view="report"><svg class="ic"><use href="#i-chart"/></svg> التقارير</button>
     <button class="tab" data-view="settings"><svg class="ic"><use href="#i-gear"/></svg> الإعدادات</button>
   </nav>
-
-  <div class="topbar-end">
-    <button class="btn ghost small hidden" id="installBtn"><svg class="ic"><use href="#i-install"/></svg> تثبيت</button>
-    <div class="clock">
-      <div class="clock-time" id="clockTime">--:--</div>
-      <div class="clock-date" id="clockDate">—</div>
-    </div>
-  </div>
 </header>
 
 <main>
@@ -124,6 +123,10 @@
             <input id="search" class="input search" type="search" placeholder="دوّر على صنف… (F2)" autocomplete="off" />
           </div>
           <div class="chips" id="catChips"></div>
+        </div>
+        <div class="pos-hero" id="posHero">
+          <h2>الأقسام</h2>
+          <span>اختار القسم، وتفتح أصنافه وصوره وأسعاره</span>
         </div>
         <div class="item-grid" id="itemGrid"></div>
         <div class="empty hidden" id="menuEmpty">
