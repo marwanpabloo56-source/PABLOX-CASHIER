@@ -206,7 +206,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     return {
       v: 1,
       settings: {
-        shopName: "بيتزا وكريب القليوبي",
+        shopName: DEFAULT_SHOP,
         phone: "",
         address: "",
         taxRate: 0,
@@ -585,6 +585,12 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
   }
 
   /* ---------------- receipt ---------------- */
+  function shopLabel(s) {
+    const n = (s && s.shopName ? String(s.shopName) : "").trim();
+    if (!n || n.toUpperCase() === "PABLOX") return DEFAULT_SHOP;
+    return n;
+  }
+
   function receiptHTML(order, forPrint) {
     const s = db.settings;
     const payTxt = order.payment === "visa" ? "فيزا" : "كاش";
@@ -605,7 +611,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
       : `<b>PABLOX</b>`;
     return `<div class="receipt" dir="rtl">
       <div class="brandline">${mark}</div>
-      <div class="c shop">${esc(s.shopName || "PABLOX")}</div>
+      <div class="c shop">${esc(shopLabel(s))}</div>
       ${s.address ? `<div class="c sub">${esc(s.address)}</div>` : ""}
       ${s.phone ? `<div class="c sub">ت: ${esc(s.phone)}</div>` : ""}
       <hr/>
@@ -997,6 +1003,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
   }
 
   /* ---------------- themes ---------------- */
+  const DEFAULT_SHOP = "بيتزا وكريب القليوبي";
   const THEMES = [
     { id: "violet", name: "PABLOX نيون", c1: "#e9d5ff", c2: "#a855f7", c3: "#7c4dff", rgb: "168,85,247", rgb2: "124,77,255", mode: "dark", bg: "#09090d", bg2: "#111119" },
     { id: "midnight", name: "أزرق ليلي", c1: "#cffafe", c2: "#22d3ee", c3: "#0e7490", rgb: "34,211,238", rgb2: "14,116,144", mode: "dark", bg: "#060b14", bg2: "#0d1622" },
@@ -1048,7 +1055,8 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     $("#sAddress").value = db.settings.address || "";
     $("#sTax").value = db.settings.taxRate || 0;
     $("#sFooter").value = db.settings.footer || "";
-    $("#shopName").textContent = db.settings.shopName || "كاشير";
+    if (!db.settings.shopName || String(db.settings.shopName).trim().toUpperCase() === "PABLOX") db.settings.shopName = DEFAULT_SHOP;
+    $("#shopName").textContent = db.settings.shopName || DEFAULT_SHOP;
     renderThemeUI();
   }
 
