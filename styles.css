@@ -1131,3 +1131,21 @@ body.light .swatch{background:#fff;border-color:rgba(19,23,34,.12)}
 .btn.icon-only{padding:9px;border-radius:12px}
 .btn.icon-only .ic{width:19px;height:19px}
 body.light .cat-tile-grad{background:linear-gradient(180deg,rgba(255,255,255,0) 74%,rgba(255,255,255,.72) 88%,rgba(255,255,255,.92) 100%)}
+
+/* ---------- page heroes + table polish (all screens) ---------- */
+.page-hero{margin:2px 4px 18px}
+.page-hero h1{margin:0;font:900 36px/1.1 var(--font-ar);letter-spacing:-.8px;color:var(--text)}
+.page-hero span{display:block;margin-top:9px;font:600 13.5px/1.5 var(--font-ar);color:var(--muted)}
+.panel-head h2{font:900 16px/1.2 var(--font-ar)}
+.tbl th{font:800 11.5px/1 var(--font-ar);letter-spacing:.08em;color:rgba(255,255,255,.42);padding:12px 10px}
+.tbl td{padding:13px 10px;font-size:14px}
+.tbl tbody tr{transition:background 140ms linear}
+.tbl tbody tr:hover{background:rgba(255,255,255,.035)}
+.tbl td .row-name,.tbl .item-name-cell{font:800 14.5px/1.35 var(--font-ar)}
+.cat-list .cat-row{padding:13px 14px;border-radius:14px}
+.cat-list .cat-row b{font:800 14.5px/1.3 var(--font-ar)}
+body.light .tbl th{color:rgba(19,23,34,.5)}
+body.light .tbl tbody tr:hover{background:rgba(19,23,34,.03)}
+.head-actions{flex-wrap:nowrap;align-items:center;gap:10px}
+.head-actions .input[type="date"]{width:152px;padding:9px 11px;font-size:13px}
+.panel-head{gap:14px}
