@@ -529,7 +529,8 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     const cat = db.categories.find((c) => c.id === item.catId);
     const sizes =
       Array.isArray(item.sizes) && item.sizes.length ? item.sizes : [{ label: "", price: round2(item.price) }];
-    const extras = item.catId === "c-q10" ? [] : db.settings.extras || [];
+    const catExtras = cat && Array.isArray(cat.extras) ? cat.extras : null;
+    const extras = item.catId === "c-q10" ? [] : catExtras || db.settings.extras || [];
     const defSize = sizes.length === 3 ? 1 : 0;
 
     const sizeHTML = sizes
@@ -1094,6 +1095,11 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
        <div class="form-grid">
          <label class="wide">اسم القسم<input id="cName" class="input" value="${cat ? esc(cat.name) : ""}" placeholder="مثال: برجر" /></label>
          <div class="wide">
+           <div class="field-label">إضافات القسم (سطر لكل إضافة: الاسم - السعر)</div>
+           <textarea id="cExtras" class="input" rows="3" placeholder="جبنة زيادة - 15 / تومية - 10">${cat && Array.isArray(cat.extras) ? cat.extras.map((e) => e.name + " - " + num(e.price)).join("\n") : ""}</textarea>
+           <p class="muted small" style="margin:6px 0 0">سيبها فاضية عشان القسم يستخدم الإضافات العامة.</p>
+         </div>
+         <div class="wide">
            <div class="field-label">أيقونة القسم</div>
            <div class="icon-picker" id="cIcons">
              ${CAT_ICONS.map((ic) => `<button type="button" class="icon-pick ${(cat ? catIconId(cat) : "c-burger") === ic ? "active" : ""}" data-icon="${ic}">${iconSVG(ic, "pick-ic")}</button>`).join("")}
@@ -1116,8 +1122,21 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
       const picked = $("#cIcons .icon-pick.active");
       const icon = picked ? picked.dataset.icon : "c-burger";
       if (!name) return toast("اكتب اسم القسم", "err");
-      if (isNew) db.categories.push({ id: uid(), name, icon });
-      else Object.assign(cat, { name, icon });
+      const exRaw = ($("#cExtras") && $("#cExtras").value) || "";
+      const extras = exRaw
+        .split("\n")
+        .map((ln) => ln.trim())
+        .filter(Boolean)
+        .map((ln) => {
+          const parts = ln.split(/[-–—]/);
+          const nm = (parts[0] || "").trim();
+          const pr = round2(parts[1] || 0);
+          return nm ? { name: nm, price: pr } : null;
+        })
+        .filter(Boolean);
+      const patch = { name, icon, extras: extras.length ? extras : null };
+      if (isNew) db.categories.push(Object.assign({ id: uid() }, patch));
+      else Object.assign(cat, patch);
       save();
       closeModal();
       renderManage();
