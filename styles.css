@@ -1438,3 +1438,85 @@ body.light .total-block{background:radial-gradient(120% 140% at 100% 0%,rgba(var
 .cat-tile-txt b{display:block;font:900 clamp(20px,1.5vw,26px)/1.15 var(--font-ar);letter-spacing:-.6px}
 .cat-tile-txt i{display:block;font:700 11.5px/1 var(--font-ar);letter-spacing:.6px;color:rgba(255,255,255,.62)}
 .cat-tile::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(0deg,rgba(5,5,9,.94) 4%,rgba(5,5,9,.55) 34%,transparent 62%)}
+
+/* ===================================================================
+   v5.1 — generalize the design language across every screen
+   =================================================================== */
+
+/* ---- orders list ---- */
+.order-row{
+  border:1px solid transparent;
+  background:
+    linear-gradient(180deg,rgba(24,24,32,.92),rgba(14,14,20,.96)) padding-box,
+    linear-gradient(150deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 45%,rgba(var(--a-rgb),.26)) border-box;
+  box-shadow:0 24px 50px -34px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.05);
+  transition:transform 160ms var(--ease),box-shadow 160ms var(--ease),border-color 160ms var(--ease);
+}
+.order-row:hover{transform:translateY(-2px);box-shadow:0 30px 60px -34px rgba(0,0,0,1),0 0 30px -14px rgba(var(--a-rgb),.55)}
+.order-no{font-variant-numeric:tabular-nums;font-weight:900;letter-spacing:-.4px}
+body.light .order-row{background:linear-gradient(180deg,#fff,#f8f9fd) padding-box,linear-gradient(150deg,rgba(19,23,34,.12),rgba(var(--a-rgb),.22)) border-box}
+
+/* ---- report stat tiles: lit glass ---- */
+.stat{
+  position:relative;overflow:hidden;border-radius:20px;
+  border:1px solid transparent;
+  background:
+    radial-gradient(120% 120% at 100% 0%,rgba(var(--a-rgb),.20),transparent 60%),
+    linear-gradient(180deg,rgba(24,24,32,.94),rgba(13,13,19,.97)) padding-box,
+    linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 45%,rgba(var(--a-rgb),.32)) border-box;
+  box-shadow:var(--key-shadow),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.stat::after{
+  content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(180deg,var(--accent2),var(--accent3));opacity:.85;
+}
+.stat-label{font-size:12px;letter-spacing:.2px;opacity:.66}
+.stat-value{font-size:clamp(24px,2vw,32px);font-weight:900;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat-value .cur{font-size:12px;opacity:.5;font-weight:700;letter-spacing:.4px}
+body.light .stat{background:radial-gradient(120% 120% at 100% 0%,rgba(var(--a-rgb),.12),transparent 60%),linear-gradient(180deg,#fff,#f7f8fc) padding-box,linear-gradient(150deg,rgba(19,23,34,.12),rgba(var(--a-rgb),.22)) border-box}
+
+/* ---- tables (menu / report lists) ---- */
+.tbl{border-radius:18px;overflow:hidden}
+.tbl thead th{font-size:11.5px;letter-spacing:.4px;opacity:.6;text-transform:none}
+.tbl tbody tr{transition:background 140ms ease}
+.tbl tbody tr:hover{background:rgba(var(--a-rgb),.07)}
+.tbl td,.tbl th{border-color:rgba(255,255,255,.055)}
+body.light .tbl td,body.light .tbl th{border-color:rgba(19,23,34,.07)}
+
+/* ---- item sheet ---- */
+.modal.sheet-modal .sheet{
+  border:1px solid transparent;
+  background:linear-gradient(180deg,rgba(24,24,32,.97),rgba(12,12,18,.99)) padding-box,
+             linear-gradient(150deg,rgba(255,255,255,.18),rgba(255,255,255,.03) 45%,rgba(var(--a-rgb),.4)) border-box;
+  box-shadow:0 60px 120px -50px #000,inset 0 1px 0 rgba(255,255,255,.07);
+}
+.modal-back{backdrop-filter:blur(10px) saturate(120%);-webkit-backdrop-filter:blur(10px) saturate(120%);background:rgba(4,4,8,.62)}
+.size-opt{border:1px solid var(--hair-strong);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));transition:transform 140ms var(--ease),border-color 140ms,box-shadow 140ms}
+.size-opt:hover{transform:translateY(-1px);border-color:rgba(var(--a-rgb),.45)}
+.size-opt.active{border-color:rgba(var(--a-rgb),.75);background:linear-gradient(180deg,rgba(var(--a-rgb),.26),rgba(var(--a-rgb),.08));box-shadow:0 0 24px -10px rgba(var(--a-rgb),.9),inset 0 1px 0 rgba(255,255,255,.14)}
+.extra{border:1px solid rgba(255,255,255,.07);border-radius:14px;background:rgba(255,255,255,.025);transition:border-color 140ms,background 140ms}
+.extra:hover{border-color:rgba(var(--a-rgb),.35);background:rgba(var(--a-rgb),.06)}
+
+/* ---- settings panels + inputs already inherit .panel; refine heads ---- */
+.panel-head{border-bottom:1px solid rgba(255,255,255,.06);padding-bottom:12px;margin-bottom:14px}
+.panel-head h2{display:flex;align-items:center;gap:9px}
+.panel-head h2::before{content:"";width:3px;height:16px;border-radius:2px;background:linear-gradient(180deg,var(--accent2),var(--accent3));box-shadow:0 0 12px rgba(var(--a-rgb),.8)}
+
+/* ---- splash: light behind the mark ---- */
+.splash{background:radial-gradient(700px 420px at 50% 42%,rgba(var(--a-rgb),.20),transparent 62%),#07070b}
+.splash::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  background-size:46px 46px;mask-image:radial-gradient(70% 60% at 50% 45%,#000,transparent 75%);
+  -webkit-mask-image:radial-gradient(70% 60% at 50% 45%,#000,transparent 75%);
+}
+
+/* ---- print preview + receipt stage ---- */
+#printArea .receipt{box-shadow:none}
+
+/* ---- page heroes: hairline accent under the title ---- */
+.page-hero h1{position:relative;padding-bottom:10px}
+.page-hero h1::after{content:"";position:absolute;inset-inline-start:0;bottom:0;width:56px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--accent2),transparent);box-shadow:0 0 16px rgba(var(--a-rgb),.8)}
+
+/* ---- empty states ---- */
+.empty-orb{box-shadow:0 0 0 1px rgba(255,255,255,.07),0 24px 60px -30px rgba(var(--a-rgb),.8),inset 0 1px 0 rgba(255,255,255,.08)}
