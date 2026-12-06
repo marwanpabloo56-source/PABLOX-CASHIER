@@ -819,3 +819,102 @@ body.light .extra input[type="checkbox"]{border-color:rgba(19,23,34,.25);backgro
 }
 body.light .sheet-foot{background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.95) 40%)}
 .sheet-title{font-size:19px}
+
+/* =========================================================
+   PABLOX v2.5 — menu table, orders, report, settings
+   ========================================================= */
+.panel{border-radius:22px}
+.panel-head h2{font-size:17px;font-weight:900;letter-spacing:-.2px}
+
+.table-wrap{border-radius:16px;overflow:hidden}
+.table th{
+  font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.02em;
+  padding:12px 14px;background:rgba(255,255,255,.03);border-bottom:1px solid var(--line);
+}
+.table td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.045);font-size:14px}
+.table tbody tr{transition:background 140ms linear}
+.table tbody tr:hover{background:rgba(255,255,255,.035)}
+.table td b{font-weight:800}
+.table .num b{font-weight:900;color:var(--accent1);font-variant-numeric:tabular-nums;font-size:14.5px}
+.table .row-ic{width:16px;height:16px;opacity:.85}
+
+.orders-list{display:flex;flex-direction:column;gap:10px;padding:6px 2px}
+.order-row{
+  border-radius:16px;padding:14px 16px;border:1px solid rgba(255,255,255,.08);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.018));
+  transition:border-color 140ms linear,transform 140ms ease;
+}
+.order-row:hover{border-color:rgba(var(--a-rgb),.4);transform:translateY(-1px)}
+.order-no{font-weight:900;font-size:14px}
+.order-total{font-weight:900;font-size:16px;color:var(--accent1);font-variant-numeric:tabular-nums}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+@media(max-width:1000px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{
+  position:relative;overflow:hidden;border-radius:20px;padding:18px 18px 16px;
+  border:1px solid rgba(255,255,255,.09);
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
+}
+.stat::after{
+  content:"";position:absolute;inset-inline-end:-30px;top:-30px;width:110px;height:110px;border-radius:50%;
+  background:radial-gradient(circle,rgba(var(--a-rgb),.28),transparent 70%);pointer-events:none;
+}
+.stat-label{font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px}
+.stat-value{font-size:26px;font-weight:900;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1.15}
+.stat-value .cur{font-size:13px;font-weight:700;color:var(--muted);margin-inline-start:4px}
+.stat.s1 .stat-value{color:var(--accent1)}
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:1000px){.report-grid{grid-template-columns:1fr}}
+.report-card{
+  border-radius:20px;padding:16px 18px;border:1px solid rgba(255,255,255,.08);
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
+}
+.report-card h3{font-size:14.5px;font-weight:900;margin:0 0 12px}
+.split-row{font-size:13.5px}
+.split-row .val{font-weight:800;font-variant-numeric:tabular-nums}
+.top-row{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13.5px}
+.top-row .nm{font-weight:700}
+.top-row .tt{font-weight:800;color:var(--accent1);font-variant-numeric:tabular-nums}
+.hours .hour span{font-size:10.5px;font-weight:700;color:var(--muted)}
+.hours .hour i{border-radius:6px 6px 3px 3px;background:var(--grad-gold)}
+
+.form-grid label{font-size:13px;font-weight:700;color:var(--muted)}
+.form-grid .input{margin-top:6px;font-weight:600}
+.theme-swatches .swatch{width:34px;height:34px;border-radius:12px;transition:transform 140ms ease,box-shadow 140ms linear}
+.theme-swatches .swatch:hover{transform:translateY(-2px)}
+.theme-swatches .swatch.active{box-shadow:0 0 0 3px rgba(255,255,255,.22)}
+.btn-row .btn{border-radius:14px;font-weight:700}
+
+body.light .stat,body.light .report-card,body.light .order-row{background:#fff;border-color:rgba(19,23,34,.1)}
+body.light .table th{background:#f6f7fb;color:#5a6478}
+body.light .table td{border-color:rgba(19,23,34,.07)}
+body.light .table tbody tr:hover{background:#f7f8fc}
+body.light .top-row{border-color:rgba(19,23,34,.08)}
+
+/* =========================================================
+   PABLOX v2.6 — status pills, action buttons, light contrast
+   ========================================================= */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:11.5px;font-weight:800;line-height:1}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.on{color:#2ee08a;background:rgba(46,224,138,.12);border:1px solid rgba(46,224,138,.3)}
+.pill.off{color:#ff5c72;background:rgba(255,92,114,.12);border:1px solid rgba(255,92,114,.3)}
+.icon-btn{
+  width:32px;height:32px;border-radius:10px;display:inline-grid;place-items:center;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:var(--text);
+  transition:background 140ms linear,border-color 140ms linear,color 140ms linear;cursor:pointer;
+}
+.icon-btn:hover{background:rgba(255,255,255,.1);border-color:rgba(var(--a-rgb),.5)}
+.icon-btn.del:hover{background:rgba(255,92,114,.16);border-color:rgba(255,92,114,.45);color:#ff8a99}
+body.light .item-price{color:#96550a;background:rgba(255,164,27,.18);border-color:rgba(255,164,27,.42)}
+body.light .line-tags{color:#96550a}
+body.light .stat.s1 .stat-value{color:#96550a}
+body.light .table .num b{color:#96550a}
+body.light .seg.pay button.active{background:#0f8a4d;color:#fff;border-color:#0f8a4d}
+body.light .seg.pay button.active .ic{stroke:#fff}
+body.light .btn.primary{background:var(--grad-gold);color:#1a1206}
+body.light .icon-btn{background:#fff;border-color:rgba(19,23,34,.12)}
+body.light .icon-btn:hover{background:#f3f5fa}
+body.light .chip{background:#fff;border-color:rgba(19,23,34,.12);color:#26303f}
+body.light .chip.active{background:var(--grad-gold);color:#1a1206;border-color:transparent}
+body.light .search,body.light .input{background:#fff}
+body.light .top-row .tt,body.light .order-total{color:#96550a}
