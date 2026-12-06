@@ -119,6 +119,28 @@
 
   <!-- ================= الكاشير ================= -->
   <section class="view active" id="view-pos">
+    <div class="shift-strip">
+      <div class="shift-idle" id="shiftIdle">
+        <div class="shift-row-main">
+          <div class="shift-ic"><svg class="ic"><use href="#i-chart"/></svg></div>
+          <div>
+            <div class="shift-title">مفيش شيفت شغال</div>
+            <div class="shift-sub">ابدأ شيفت عشان كل أوردر يتحسب على وردية، ويطلعلك تقرير آخر الشيفت</div>
+          </div>
+        </div>
+        <button class="btn primary" id="startShiftBtn"><svg class="ic"><use href="#i-check"/></svg> ابدأ شيفت</button>
+      </div>
+      <div class="shift-live hidden" id="shiftLive">
+        <div class="shift-row-main">
+          <span class="shift-dot"></span>
+          <div>
+            <div class="shift-title">شيفت شغال <span class="shift-since" id="shiftSince"></span></div>
+            <div class="shift-sub"><span id="shiftLiveNums"></span> · <span id="shiftDur"></span></div>
+          </div>
+        </div>
+        <button class="btn" id="endShiftBtn"><svg class="ic"><use href="#i-lock"/></svg> إنهاء الشيفت</button>
+      </div>
+    </div>
     <div class="pos-grid">
       <div class="panel menu-panel">
         <div class="menu-head">
@@ -303,6 +325,11 @@
         <h3>المبيعات بالساعة</h3>
         <div class="hours" id="rHours"></div>
       </div>
+
+      <div class="report-card">
+        <h3>الورديات (الشيفتات)</h3>
+        <div id="shiftHistory" class="shift-history"></div>
+      </div>
     </div>
   </section>
 
@@ -456,7 +483,7 @@
 <script>
 /* ---- quiet update check: never blocks startup, silent when offline ---- */
 (function () {
-  var APP_VERSION = "1.3.0";
+  var APP_VERSION = "1.4.0";
   var VURL = "https://marwanpabloo56-source.github.io/PABLOX-CASHIER/version.json";
   function parts(v) {
     return String(v || "").replace(/^v/i, "").split(".").map(function (x) { return parseInt(x, 10) || 0; });
