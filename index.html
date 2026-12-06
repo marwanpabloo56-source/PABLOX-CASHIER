@@ -452,5 +452,68 @@
 <script src="./pabimg5.js"></script>
 
 <script src="./app.js"></script>
+
+<script>
+/* ---- quiet update check: never blocks startup, silent when offline ---- */
+(function () {
+  var APP_VERSION = "1.3.0";
+  var VURL = "https://marwanpabloo56-source.github.io/PABLOX-CASHIER/version.json";
+  function parts(v) {
+    return String(v || "").replace(/^v/i, "").split(".").map(function (x) { return parseInt(x, 10) || 0; });
+  }
+  function newer(a, b) {
+    var A = parts(a), B = parts(b);
+    for (var i = 0; i < Math.max(A.length, B.length); i++) {
+      var x = A[i] || 0, y = B[i] || 0;
+      if (x > y) return true;
+      if (x < y) return false;
+    }
+    return false;
+  }
+  function openUrl(u) {
+    if (!u) return;
+    try { if (window.pabloxOpen) { window.pabloxOpen(u); return; } } catch (e) {}
+    try { window.open(u, "_blank", "noopener"); } catch (e) {}
+  }
+  function showUpdate(info) {
+    var row = document.getElementById("updateRow");
+    if (!row) return;
+    var nv = document.getElementById("newVersion");
+    if (nv) nv.textContent = info.version;
+    row.classList.remove("hidden");
+    var btn = document.getElementById("updateLink");
+    if (btn && !btn.dataset.wired) {
+      btn.dataset.wired = "1";
+      btn.addEventListener("click", function () { openUrl(info.url); });
+    }
+  }
+  function check() {
+    function done(info) {
+      try { if (info && info.version && newer(info.version, APP_VERSION)) showUpdate(info); } catch (e) {}
+    }
+    try {
+      if (window.pabloxUpdate && window.pabloxUpdate.check) {
+        Promise.resolve(window.pabloxUpdate.check(VURL)).then(done).catch(function () {});
+        return;
+      }
+      if (typeof fetch !== "function") return;
+      var ctl = typeof AbortController === "function" ? new AbortController() : null;
+      var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 4000) : null;
+      fetch(VURL + "?t=" + Date.now(), { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { return r && r.ok ? r.json() : null; })
+        .then(function (j) { if (timer) clearTimeout(timer); done(j); })
+        .catch(function () { if (timer) clearTimeout(timer); });
+    } catch (e) {}
+  }
+  function stamp() {
+    var el = document.getElementById("appVersion");
+    if (el) el.textContent = APP_VERSION.replace(/\.0$/, "");
+  }
+  function start() { stamp(); setTimeout(check, 1500); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+</script>
+
 </body>
 </html>
