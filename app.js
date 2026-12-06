@@ -465,6 +465,37 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
   }
 
   /* ---------------- cart ops ---------------- */
+  /* ---------------- micro feedback: sound + card pulse ---------------- */
+  let _ac = null;
+  function tick(kind) {
+    if (db.settings.sound === false) return;
+    try {
+      _ac = _ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (_ac.state === "suspended") _ac.resume();
+      const t0 = _ac.currentTime;
+      const o = _ac.createOscillator();
+      const g = _ac.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(kind === "done" ? 660 : 880, t0);
+      if (kind === "done") o.frequency.exponentialRampToValueAtTime(1180, t0 + 0.09);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.075, t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+      o.connect(g).connect(_ac.destination);
+      o.start(t0);
+      o.stop(t0 + 0.12);
+    } catch (e) {}
+  }
+
+  function pulseCard(itemId) {
+    const el = document.querySelector('.item-card[data-open="' + itemId + '"]');
+    if (!el) return;
+    el.classList.remove("flash");
+    void el.offsetWidth;
+    el.classList.add("flash");
+    setTimeout(() => el.classList.remove("flash"), 420);
+  }
+
   function addLine(item, size, extras, qty) {
     const base = size ? round2(size.price) : round2(item.price);
     const add = (extras || []).reduce((s, e) => s + round2(e.price), 0);
@@ -484,6 +515,8 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
       });
     renderCart();
     renderMenu();
+    pulseCard(item.id);
+    tick("add");
   }
 
   /* ---------------- item detail (size + extras) ---------------- */
@@ -579,6 +612,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
       $$("#extraList input:checked").forEach((c) => chosen.push(extras[+c.dataset.extra]));
       addLine(item, size, chosen, qty);
       closeModal();
+      setTimeout(() => pulseCard(item.id), 60);
       toast("اتضاف: " + item.name, "ok");
     });
     refresh();
@@ -666,6 +700,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
   /* ---------------- checkout ---------------- */
   function checkout() {
     if (!cart.length) return;
+    tick("done");
     const t = cartTotals();
     const order = {
       id: uid(),
@@ -1046,6 +1081,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
          </button>`
     ).join("");
     $$("#themeMode button").forEach((b) => b.classList.toggle("active", b.dataset.mode === (db.settings.mode || "dark")));
+    $$("#soundSeg button").forEach((b) => b.classList.toggle("active", (b.dataset.sound === "on") === (db.settings.sound !== false)));
   }
 
   /* ---------------- settings ---------------- */
@@ -1441,6 +1477,17 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
       renderThemeUI();
     });
   }
+  const soundSeg = $("#soundSeg");
+  if (soundSeg) {
+    soundSeg.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      db.settings.sound = b.dataset.sound !== "off";
+      save();
+      renderThemeUI();
+      if (db.settings.sound) tick("add");
+    });
+  }
   const modeSeg = $("#themeMode");
   if (modeSeg) {
     modeSeg.addEventListener("click", (e) => {
@@ -1483,11 +1530,33 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     });
   }
 
-  // keyboard shortcut: F9 = checkout
+  // keyboard shortcuts: F9 = checkout, F1 = help
   document.addEventListener("keydown", (e) => {
     if (e.key === "F9" && !$("#checkout").disabled) {
       e.preventDefault();
       checkout();
     }
+    if (e.key === "F1") {
+      e.preventDefault();
+      showShortcuts();
+    }
   });
+
+  function showShortcuts() {
+    const rows = [
+      ["F1", "شاشة الاختصارات دي"],
+      ["F2", "بحث سريع على صنف"],
+      ["F9", "إتمام الأوردر"],
+      ["Esc", "قفل أي نافذة مفتوحة"],
+      ["+ / -", "زيادة أو تقليل كمية الصنف في الفاتورة"],
+    ];
+    openModal(
+      `<h3><svg class="ic"><use href="#i-gear"/></svg> اختصارات الكيبورد</h3>
+       <div class="keys-list">${rows
+         .map(([k, d]) => `<div class="key-row"><kbd>${esc(k)}</kbd><span>${esc(d)}</span></div>`)
+         .join("")}</div>
+       <div class="modal-actions"><button class="btn primary" data-close>تمام</button></div>`,
+      false
+    );
+  }
 })();
