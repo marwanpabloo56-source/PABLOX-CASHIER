@@ -1564,6 +1564,8 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
         db = Object.assign(seed(), data);
         save();
         cart = [];
+        ensureStores();
+        refreshAll();
         renderMenu();
         renderCart();
         renderManage();
@@ -2572,7 +2574,64 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     });
   }
 
+  /* ---- version + quiet update check (never blocks, fails silently offline) ---- */
+  const APP_VERSION = "1.3.0";
+  const VERSION_URL = "https://marwanpabloo56-source.github.io/PABLOX-CASHIER/version.json";
+
+  function verParts(v) {
+    return String(v || "").replace(/^v/i, "").split(".").map(function (x) { return parseInt(x, 10) || 0; });
+  }
+  function isNewer(remote, local) {
+    const a = verParts(remote), b = verParts(local);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      const x = a[i] || 0, y = b[i] || 0;
+      if (x > y) return true;
+      if (x < y) return false;
+    }
+    return false;
+  }
+  function openExternal(u) {
+    if (!u) return;
+    try { if (window.pabloxOpen) { window.pabloxOpen(u); return; } } catch (e) {}
+    try { window.open(u, "_blank", "noopener"); } catch (e) {}
+  }
+  function showUpdate(info) {
+    const row = $("#updateRow");
+    if (!row) return;
+    const nv = $("#newVersion");
+    if (nv) nv.textContent = info.version;
+    row.classList.remove("hidden");
+    const btn = $("#updateLink");
+    if (btn && !btn.dataset.wired) {
+      btn.dataset.wired = "1";
+      btn.addEventListener("click", function () { openExternal(info.url); });
+    }
+  }
+  function checkUpdate() {
+    function finish(info) {
+      try {
+        if (info && info.version && isNewer(info.version, APP_VERSION)) showUpdate(info);
+      } catch (e) {}
+    }
+    try {
+      if (window.pabloxUpdate && window.pabloxUpdate.check) {
+        Promise.resolve(window.pabloxUpdate.check(VERSION_URL)).then(finish).catch(function () {});
+        return;
+      }
+      if (typeof fetch !== "function") return;
+      const ctl = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 4000) : null;
+      fetch(VERSION_URL + "?t=" + Date.now(), { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { return r && r.ok ? r.json() : null; })
+        .then(function (j) { if (timer) clearTimeout(timer); finish(j); })
+        .catch(function () { if (timer) clearTimeout(timer); });
+    } catch (e) {}
+  }
+
   /* ---- init ---- */
+  const verEl = $("#appVersion");
+  if (verEl) verEl.textContent = APP_VERSION.replace(/\.0$/, "");
+  setTimeout(checkUpdate, 1500);
   refreshSecurityPanel();
   lockNow(true);
 
