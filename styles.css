@@ -1149,3 +1149,12 @@ body.light .tbl tbody tr:hover{background:rgba(19,23,34,.03)}
 .head-actions{flex-wrap:nowrap;align-items:center;gap:10px}
 .head-actions .input[type="date"]{width:152px;padding:9px 11px;font-size:13px}
 .panel-head{gap:14px}
+
+/* settings: two-column editorial layout instead of one narrow stack */
+#view-settings{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}
+#view-settings .page-hero{grid-column:1/-1;margin-bottom:2px}
+#view-settings .panel.narrow{max-width:none;margin:0;width:auto}
+#view-settings .panel:first-of-type{grid-column:1/-1}
+@media(max-width:1000px){#view-settings{grid-template-columns:1fr}}
+.swatch{white-space:nowrap;min-width:112px;justify-content:center}
+.swatch::before{width:16px;height:16px}
