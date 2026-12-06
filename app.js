@@ -312,6 +312,8 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
       parsed.categories = parsed.categories || [];
       parsed.orders = parsed.orders || [];
       parsed.counter = parsed.counter || 1;
+      if (!Array.isArray(parsed.shifts)) parsed.shifts = [];
+      if (typeof parsed.activeShift !== "string") parsed.activeShift = "";
       return parsed;
     } catch (e) {
       return seed();
@@ -758,6 +760,8 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     renderManage();
     renderOrders();
     renderReport();
+    renderShiftBar();
+    renderShiftHistory();
     $("#shopName").textContent = db.settings.shopName || "";
   }
 
@@ -966,6 +970,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
       taxRate: t.taxRate,
       total: t.total,
       payment: db.payMethod,
+      shiftId: db.activeShift || "",
     };
     db.orders.push(order);
     db.counter += 1;
@@ -993,8 +998,338 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
   }
 
   function refreshAfterOrder() {
+    renderShiftBar();
     if ($("#view-orders").classList.contains("active")) renderOrders();
-    if ($("#view-report").classList.contains("active")) renderReport();
+    if ($("#view-report").classList.contains("active")) { renderReport(); renderShiftHistory(); }
+  }
+
+  /* ---------------- shifts (ورديات) ---------------- */
+  function shiftList() {
+    if (!Array.isArray(db.shifts)) db.shifts = [];
+    return db.shifts;
+  }
+  function activeShift() {
+    if (!db.activeShift) return null;
+    const s = shiftList().filter((x) => x.id === db.activeShift)[0];
+    if (!s || s.closeAt) return null;
+    return s;
+  }
+  function fmtDuration(ms) {
+    if (ms < 60000) return "أقل من دقيقة";
+    const m = Math.max(0, Math.round(ms / 60000));
+    const h = Math.floor(m / 60);
+    const r = m % 60;
+    if (h && r) return h + " س " + r + " د";
+    if (h) return h + " س";
+    return r + " د";
+  }
+  function shiftOrders(sh) {
+    return db.orders.filter((o) => o.shiftId === sh.id);
+  }
+  function shiftStats(sh) {
+    const list = shiftOrders(sh).slice().sort((a, b) => new Date(a.ts) - new Date(b.ts));
+    const total = round2(list.reduce((s, o) => s + o.total, 0));
+    const cash = round2(list.filter((o) => o.payment === "cash").reduce((s, o) => s + o.total, 0));
+    const visa = round2(list.filter((o) => o.payment === "visa").reduce((s, o) => s + o.total, 0));
+    const disc = round2(list.reduce((s, o) => s + (o.discount || 0), 0));
+    const agg = {};
+    list.forEach((o) =>
+      o.lines.forEach((l) => {
+        const k = l.name;
+        agg[k] = agg[k] || { qty: 0, total: 0 };
+        agg[k].qty += l.qty;
+        agg[k].total += l.price * l.qty;
+      })
+    );
+    const top = Object.entries(agg)
+      .sort((a, b) => b[1].qty - a[1].qty)
+      .slice(0, 5);
+    const end = sh.closeAt ? new Date(sh.closeAt) : new Date();
+    return {
+      list: list,
+      count: list.length,
+      total: total,
+      cash: cash,
+      visa: visa,
+      disc: disc,
+      avg: list.length ? round2(total / list.length) : 0,
+      top: top,
+      durMs: Math.max(0, end - new Date(sh.openAt)),
+    };
+  }
+  function renderShiftBar() {
+    const idle = $("#shiftIdle");
+    const live = $("#shiftLive");
+    if (!idle || !live) return;
+    const sh = activeShift();
+    if (!sh) {
+      idle.classList.remove("hidden");
+      live.classList.add("hidden");
+      return;
+    }
+    idle.classList.add("hidden");
+    live.classList.remove("hidden");
+    const st = shiftStats(sh);
+    const since = $("#shiftSince");
+    if (since) since.textContent = "من " + fmtTime(sh.openAt) + (sh.by ? " · " + sh.by : "");
+    const nums = $("#shiftLiveNums");
+    if (nums) nums.textContent = st.count + " أوردر · " + num(st.total) + " ج.م";
+    const dur = $("#shiftDur");
+    if (dur) dur.textContent = fmtDuration(st.durMs);
+  }
+  function openStartShift() {
+    const last = db.shifts && db.shifts.length ? db.shifts[db.shifts.length - 1].by || "" : "";
+    openModal(
+      `<h3><svg class="ic"><use href="#i-plus"/></svg> بدء شيفت جديد</h3>
+       <p class="muted small">اكتب اسم اللي على الشيفت، وحط النقدية اللي في الدرج لو حابب. الاتنين اختياريين.</p>
+       <div class="field-label">اسم اللي على الشيفت</div>
+       <input class="input" id="shWho" placeholder="مثال: أحمد" value="${esc(last)}" />
+       <div class="field-label" style="margin-top:14px">نقدية بداية الشيفت (اختياري)</div>
+       <input class="input" id="shCash" type="number" min="0" step="1" inputmode="decimal" placeholder="اتركها فاضية لو مش عايز" />
+       <div class="modal-actions">
+         <button class="btn" id="shCancel">إلغاء</button>
+         <button class="btn primary" id="shStart"><svg class="ic"><use href="#i-check"/></svg> ابدأ الشيفت</button>
+       </div>`
+    );
+    $("#shCancel").addEventListener("click", closeModal);
+    $("#shStart").addEventListener("click", function () {
+      const who = ($("#shWho").value || "").trim();
+      const cashRaw = ($("#shCash").value || "").trim();
+      const openCash = cashRaw === "" ? null : Math.max(0, Number(cashRaw) || 0);
+      startShift(who, openCash);
+    });
+    setTimeout(function () {
+      const el = $("#shWho");
+      if (el) el.focus();
+    }, 120);
+  }
+  function startShift(who, openCash) {
+    const sh = {
+      id: uid(),
+      by: who || "",
+      openAt: new Date().toISOString(),
+      openCash: openCash == null ? null : round2(openCash),
+      closeAt: null,
+      counted: null,
+    };
+    shiftList().push(sh);
+    db.activeShift = sh.id;
+    save();
+    closeModal();
+    renderShiftBar();
+    toast("الشيفت بدأ — بالتوفيق", "ok");
+  }
+  function openEndShift() {
+    const sh = activeShift();
+    if (!sh) return;
+    const st = shiftStats(sh);
+    openModal(
+      `<h3><svg class="ic"><use href="#i-lock"/></svg> إنهاء الشيفت</h3>
+       <div class="shift-sum">
+         <div class="row"><span>بدأ</span><b>${fmtTime(sh.openAt)}${sh.by ? " · " + esc(sh.by) : ""}</b></div>
+         <div class="row"><span>عدد الأوردرات</span><b>${st.count}</b></div>
+         <div class="row"><span>إجمالي المبيعات</span><b>${num(st.total)} ج.م</b></div>
+       </div>
+       <div class="field-label" style="margin-top:14px">النقدية المعدودة في الدرج (اختياري)</div>
+       <input class="input" id="shCount" type="number" min="0" step="1" inputmode="decimal" placeholder="اتركها فاضية لو مش عايز تعدّ" />
+       <p class="muted small" style="margin-top:10px">لما تدوس إنهاء الشيفت، الشيفت بيتقفل ويطلع تقريره. مفيش رجوع بعد كده.</p>
+       <div class="modal-actions">
+         <button class="btn" id="shKeep">رجوع للشغل</button>
+         <button class="btn danger" id="shEnd">إنهاء الشيفت وإظهار التقرير</button>
+       </div>`
+    );
+    $("#shKeep").addEventListener("click", closeModal);
+    $("#shEnd").addEventListener("click", function () {
+      const raw = ($("#shCount").value || "").trim();
+      const counted = raw === "" ? null : Math.max(0, Number(raw) || 0);
+      endShift(sh, counted);
+    });
+  }
+  function endShift(sh, counted) {
+    sh.closeAt = new Date().toISOString();
+    sh.counted = counted == null ? null : round2(counted);
+    if (db.activeShift === sh.id) db.activeShift = "";
+    save();
+    renderShiftBar();
+    openShiftReport(sh, { fresh: true });
+  }
+  function shiftReceiptHTML(sh) {
+    const s = db.settings;
+    const st = shiftStats(sh);
+    const logoSrc = s.logo || (window.PAB_LOGO && window.PAB_LOGO.dark) || "";
+    const mark = logoSrc
+      ? '<img class="rlogo" src="' + logoSrc + '" alt="' + esc(shopLabel(s)) + '" />'
+      : "<b>" + esc(shopLabel(s)) + "</b>";
+    const topRows = st.top.length
+      ? st.top
+          .map(function (t) {
+            return (
+              '<div class="rline"><span>' + esc(t[0]) + " <i>(" + t[1].qty + "×)</i></span><span>" + num(t[1].total) + " ج.م</span></div>"
+            );
+          })
+          .join("")
+      : '<div class="rline"><span>مفيش مبيعات</span><span>0 ج.م</span></div>';
+    let cashBox = "";
+    if (sh.openCash != null || sh.counted != null) {
+      const expected = round2((sh.openCash || 0) + st.cash);
+      const counted = sh.counted;
+      const diff = counted == null ? null : round2(counted - expected);
+      cashBox =
+        "<hr/>" +
+        '<div class="rsec">النقدية</div>' +
+        (sh.openCash != null
+          ? '<div class="rline"><span>نقدية بداية الشيفت</span><span>' + num(sh.openCash) + " ج.م</span></div>"
+          : "") +
+        '<div class="rline"><span>مبيعات كاش</span><span>' + num(st.cash) + " ج.م</span></div>" +
+        '<div class="rline"><span>المتوقع في الدرج</span><span>' + num(expected) + " ج.م</span></div>" +
+        (counted != null
+          ? '<div class="rline"><span>المعدود فعليًا</span><span>' + num(counted) + " ج.م</span></div>" +
+            '<div class="tot"><span>الفرق</span><span>' + (diff > 0 ? "+" : "") + num(diff) + " ج.م</span></div>"
+          : "");
+    }
+    return (
+      '<div class="receipt rpt" dir="rtl">' +
+      '<div class="brandline">' +
+      mark +
+      "</div>" +
+      '<div class="c shop">' +
+      esc(shopLabel(s)) +
+      "</div>" +
+      '<div class="c sub">تقرير شيفت</div>' +
+      '<div class="c sub">' +
+      esc(fmtDateLong(sh.openAt)) +
+      "</div>" +
+      "<hr/>" +
+      '<div class="rline"><span>بدأ</span><span>' +
+      fmtTime(sh.openAt) +
+      "</span></div>" +
+      '<div class="rline"><span>انتهى</span><span>' +
+      (sh.closeAt ? fmtTime(sh.closeAt) : "—") +
+      "</span></div>" +
+      '<div class="rline"><span>المدة</span><span>' +
+      fmtDuration(st.durMs) +
+      "</span></div>" +
+      (sh.by ? '<div class="rline"><span>الشيفت</span><span>' + esc(sh.by) + "</span></div>" : "") +
+      "<hr/>" +
+      '<div class="tot big"><span>إجمالي المبيعات</span><span>' +
+      num(st.total) +
+      " ج.م</span></div>" +
+      '<div class="tot"><span>عدد الأوردرات</span><span>' +
+      st.count +
+      "</span></div>" +
+      '<div class="tot"><span>متوسط الفاتورة</span><span>' +
+      num(st.avg) +
+      " ج.م</span></div>" +
+      '<div class="tot"><span>إجمالي الخصومات</span><span>' +
+      num(st.disc) +
+      " ج.م</span></div>" +
+      "<hr/>" +
+      '<div class="rsec">طرق الدفع</div>' +
+      '<div class="rline"><span>كاش</span><span>' +
+      num(st.cash) +
+      " ج.م</span></div>" +
+      '<div class="rline"><span>فيزا</span><span>' +
+      num(st.visa) +
+      " ج.م</span></div>" +
+      cashBox +
+      "<hr/>" +
+      '<div class="rsec">أكثر الأصناف مبيعًا</div>' +
+      topRows +
+      "<hr/>" +
+      '<div class="foot">' +
+      esc(s.footer || "") +
+      "</div>" +
+      '<div class="foot" style="opacity:.65;font-size:8.5px;letter-spacing:.18em">PABLOX CASHIER SYSTEM</div>' +
+      "</div>"
+    );
+  }
+  function openShiftReport(sh, opts) {
+    const fresh = !!(opts && opts.fresh);
+    const html = shiftReceiptHTML(sh);
+    fillPrintArea(html);
+    const st = shiftStats(sh);
+    openModal(
+      `<h3><svg class="ic"><use href="#i-chart"/></svg> ${fresh ? "تم إنهاء الشيفت" : "تقرير شيفت"}</h3>
+       <div class="stats" style="margin-bottom:14px">
+         <div class="stat s1"><div class="stat-label">إجمالي المبيعات</div><div class="stat-value">${num(st.total)} <span class="cur">ج.م</span></div></div>
+         <div class="stat s2"><div class="stat-label">أوردرات</div><div class="stat-value">${st.count}</div></div>
+         <div class="stat s3"><div class="stat-label">متوسط الفاتورة</div><div class="stat-value">${num(st.avg)} <span class="cur">ج.م</span></div></div>
+         <div class="stat s4"><div class="stat-label">المدة</div><div class="stat-value">${fmtDuration(st.durMs)}</div></div>
+       </div>
+       <p class="muted small">ده بون الشيفت على ورق ${printPrefs().paper}mm بنفس إعدادات الطباعة المحفوظة.</p>
+       <div class="paper-stage"><div class="paper">${html}</div></div>
+       <div class="modal-actions">
+         <span class="spacer"></span>
+         <button class="btn" id="shClose">قفل</button>
+         <button class="btn primary" id="shPrint"><svg class="ic"><use href="#i-print"/></svg> طباعة بون الشيفت</button>
+       </div>`,
+      true
+    );
+    const c = $("#shClose");
+    if (c) c.addEventListener("click", closeModal);
+    const p = $("#shPrint");
+    if (p)
+      p.addEventListener("click", function () {
+        fillPrintArea(shiftReceiptHTML(sh));
+        setTimeout(function () {
+          window.print();
+        }, 90);
+      });
+    if (fresh) renderShiftHistory();
+  }
+  function renderShiftHistory() {
+    const box = $("#shiftHistory");
+    if (!box) return;
+    const list = shiftList()
+      .slice()
+      .sort((a, b) => new Date(b.openAt) - new Date(a.openAt))
+      .slice(0, 30);
+    if (!list.length) {
+      box.innerHTML = '<p class="muted small">مفيش شيفتات مسجلة لسه. أول ما تبدأ وتنهي شيفت، هيظهر هنا.</p>';
+      return;
+    }
+    box.innerHTML = list
+      .map(function (sh) {
+        const st = shiftStats(sh);
+        const open = !sh.closeAt;
+        return (
+          '<div class="shift-row' + (open ? " open" : "") + '">' +
+          '<div class="sh-main">' +
+          '<div class="sh-top"><b>' +
+          (open ? "شيفت شغال" : esc(fmtDate(sh.openAt))) +
+          "</b>" +
+          '<span class="sh-tag">' +
+          (sh.by ? esc(sh.by) : "بدون اسم") +
+          "</span>" +
+          (open ? '<span class="sh-live">مفتوح</span>' : "") +
+          "</div>" +
+          '<div class="sh-meta">' +
+          fmtTime(sh.openAt) +
+          " — " +
+          (sh.closeAt ? fmtTime(sh.closeAt) : "لسه") +
+          " · " +
+          fmtDuration(st.durMs) +
+          " · " +
+          st.count +
+          " أوردر" +
+          "</div>" +
+          "</div>" +
+          '<div class="sh-num">' +
+          num(st.total) +
+          ' <span class="cur">ج.م</span></div>' +
+          '<button class="btn small" data-shift-view="' +
+          sh.id +
+          '"><svg class="ic"><use href="#i-print"/></svg> التقرير</button>' +
+          "</div>"
+        );
+      })
+      .join("");
+    $$("#shiftHistory [data-shift-view]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const sh = shiftList().filter((x) => x.id === b.dataset.shiftView)[0];
+        if (sh) openShiftReport(sh, { fresh: false });
+      });
+    });
   }
 
   /* ---------------- menu management ---------------- */
@@ -1376,7 +1711,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     $$(".view").forEach((s) => s.classList.toggle("active", s.id === "view-" + v));
     if (v === "menu") renderManage();
     if (v === "orders") renderOrders();
-    if (v === "report") renderReport();
+    if (v === "report") { renderReport(); renderShiftHistory(); }
     if (v === "settings") enterSettings();
     else leaveSettings();
     if (v === "pos") renderMenu();
@@ -1564,8 +1899,6 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
         db = Object.assign(seed(), data);
         save();
         cart = [];
-        ensureStores();
-        refreshAll();
         renderMenu();
         renderCart();
         renderManage();
@@ -2574,64 +2907,14 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     });
   }
 
-  /* ---- version + quiet update check (never blocks, fails silently offline) ---- */
-  const APP_VERSION = "1.3.0";
-  const VERSION_URL = "https://marwanpabloo56-source.github.io/PABLOX-CASHIER/version.json";
-
-  function verParts(v) {
-    return String(v || "").replace(/^v/i, "").split(".").map(function (x) { return parseInt(x, 10) || 0; });
-  }
-  function isNewer(remote, local) {
-    const a = verParts(remote), b = verParts(local);
-    for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      const x = a[i] || 0, y = b[i] || 0;
-      if (x > y) return true;
-      if (x < y) return false;
-    }
-    return false;
-  }
-  function openExternal(u) {
-    if (!u) return;
-    try { if (window.pabloxOpen) { window.pabloxOpen(u); return; } } catch (e) {}
-    try { window.open(u, "_blank", "noopener"); } catch (e) {}
-  }
-  function showUpdate(info) {
-    const row = $("#updateRow");
-    if (!row) return;
-    const nv = $("#newVersion");
-    if (nv) nv.textContent = info.version;
-    row.classList.remove("hidden");
-    const btn = $("#updateLink");
-    if (btn && !btn.dataset.wired) {
-      btn.dataset.wired = "1";
-      btn.addEventListener("click", function () { openExternal(info.url); });
-    }
-  }
-  function checkUpdate() {
-    function finish(info) {
-      try {
-        if (info && info.version && isNewer(info.version, APP_VERSION)) showUpdate(info);
-      } catch (e) {}
-    }
-    try {
-      if (window.pabloxUpdate && window.pabloxUpdate.check) {
-        Promise.resolve(window.pabloxUpdate.check(VERSION_URL)).then(finish).catch(function () {});
-        return;
-      }
-      if (typeof fetch !== "function") return;
-      const ctl = typeof AbortController === "function" ? new AbortController() : null;
-      const timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 4000) : null;
-      fetch(VERSION_URL + "?t=" + Date.now(), { cache: "no-store", signal: ctl ? ctl.signal : undefined })
-        .then(function (r) { return r && r.ok ? r.json() : null; })
-        .then(function (j) { if (timer) clearTimeout(timer); finish(j); })
-        .catch(function () { if (timer) clearTimeout(timer); });
-    } catch (e) {}
-  }
+  /* ---- shifts wiring ---- */
+  const startShiftBtn = $("#startShiftBtn");
+  if (startShiftBtn) startShiftBtn.addEventListener("click", openStartShift);
+  const endShiftBtn = $("#endShiftBtn");
+  if (endShiftBtn) endShiftBtn.addEventListener("click", openEndShift);
+  renderShiftBar();
 
   /* ---- init ---- */
-  const verEl = $("#appVersion");
-  if (verEl) verEl.textContent = APP_VERSION.replace(/\.0$/, "");
-  setTimeout(checkUpdate, 1500);
   refreshSecurityPanel();
   lockNow(true);
 
