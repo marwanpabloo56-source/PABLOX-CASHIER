@@ -808,3 +808,14 @@ body.light .extra input[type="checkbox"]{border-color:rgba(19,23,34,.25);backgro
 @keyframes wordShine{0%{background-position:0% 0}100%{background-position:220% 0}}
 .splash-mark{animation:splashIn 380ms ease both, markBreath 4.2s ease-in-out infinite}
 @keyframes splashIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+
+/* v2.4 — item sheet fits the screen, footer always reachable */
+.modal.sheet-modal{display:flex;flex-direction:column;max-height:92vh;overflow:hidden;padding:0}
+.sheet-img{height:196px;flex:none}
+.sheet-body{flex:1;min-height:0;overflow-y:auto;padding-bottom:8px}
+.sheet-foot{
+  position:sticky;bottom:0;margin-top:auto;padding:10px 0 2px;
+  background:linear-gradient(180deg,rgba(10,11,16,0),rgba(10,11,16,.92) 40%);
+}
+body.light .sheet-foot{background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.95) 40%)}
+.sheet-title{font-size:19px}
