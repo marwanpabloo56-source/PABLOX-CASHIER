@@ -1,5 +1,5 @@
-/* PABLOX Cashier — service worker (offline) */
-const CACHE = "pablox-v1.0.3";
+/* PABLOX Cashier — service worker (offline-first, self-updating) */
+const CACHE = "pablox-v1.1.0";
 const ASSETS = [
   "./",
   "./index.html",
@@ -24,39 +24,34 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+/* network first, cache as the offline fallback — so updates always land */
+function netFirst(req, fallbackUrl) {
+  return fetch(req, { cache: "no-store" })
+    .then((res) => {
+      if (res && res.status === 200) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(fallbackUrl || req, copy));
+      }
+      return res;
+    })
+    .catch(() => caches.match(fallbackUrl || req).then((r) => r || caches.match("./index.html")));
+}
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // page navigations: network first, fall back to cached shell (offline)
   if (req.mode === "navigate") {
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("./index.html", copy));
-          return res;
-        })
-        .catch(() => caches.match("./index.html").then((r) => r || caches.match("./")))
-    );
+    e.respondWith(netFirst(req, "./index.html"));
     return;
   }
-
-  // assets: cache first, refresh in background
+  if (url.pathname.endsWith("/app.js") || url.pathname.endsWith("/styles.css") || url.pathname.endsWith("/index.html")) {
+    e.respondWith(netFirst(req));
+    return;
+  }
   e.respondWith(
-    caches.match(req).then((cached) => {
-      const network = fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
-    })
+    caches.match(req).then((cached) => cached || netFirst(req))
   );
 });
