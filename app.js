@@ -213,6 +213,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
         footer: "القليوبي — الطعم اللي ملوش منافس",
         theme: "violet",
         mode: "dark",
+        print: { paper: "80", font: "normal", margin: "normal", copies: 1 },
         extras: [
           { name: "جبنة زيادة", price: 15 },
           { name: "تومية", price: 10 },
@@ -653,7 +654,7 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
       <div class="meta"><span>الوقت: ${fmtTime(order.ts)}</span><span>${payTxt}</span></div>
       <hr/>
       <table>
-        <thead><tr><th style="width:22px">كمية</th><th>الصنف</th><th style="text-align:left">القيمة</th></tr></thead>
+        <thead><tr><th class="hq">كمية</th><th>الصنف</th><th class="ha">القيمة</th></tr></thead>
         <tbody>${lines}</tbody>
       </table>
       <hr/>
@@ -667,11 +668,65 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     </div>`;
   }
 
+  function printPrefs() {
+    const p = (db.settings && db.settings.print) || {};
+    return {
+      paper: p.paper === "58" ? "58" : "80",
+      font: p.font || "normal",
+      margin: p.margin || "normal",
+      copies: Math.min(3, Math.max(1, parseInt(p.copies, 10) || 1)),
+    };
+  }
+
+  function applyPrintStyle() {
+    const p = printPrefs();
+    const w = p.paper === "58" ? 58 : 80;
+    const m = p.margin === "narrow" ? 2 : p.margin === "wide" ? 5 : 3;
+    const k = p.font === "small" ? 0.9 : p.font === "large" ? 1.12 : 1;
+    let el = document.getElementById("printCss");
+    if (!el) {
+      el = document.createElement("style");
+      el.id = "printCss";
+      document.head.appendChild(el);
+    }
+    const inner = w - m * 2;
+    el.textContent =
+      "@media print{" +
+      "@page{size:" + w + "mm auto;margin:" + m + "mm}" +
+      "#printArea .receipt{width:" + inner + "mm;font-size:" + (11 * k).toFixed(1) + "px}" +
+      "#printArea .receipt .shop{font-size:" + (16 * k).toFixed(1) + "px}" +
+      "#printArea .receipt table{font-size:" + (11 * k).toFixed(1) + "px}" +
+      "#printArea .receipt .grand{font-size:" + (15 * k).toFixed(1) + "px}" +
+      "#printArea .receipt .rlogo{width:" + (w === 58 ? 92 : 124) + "px}" +
+      "#printArea .receipt{page-break-after:always;break-after:page}" +
+      "#printArea .receipt:last-child{page-break-after:auto;break-after:auto}" +
+      "}";
+  }
+
   function printOrder(order) {
-    $("#printArea").innerHTML = receiptHTML(order, true);
+    const p = printPrefs();
+    applyPrintStyle();
+    const one = receiptHTML(order, true);
+    $("#printArea").innerHTML = new Array(p.copies).fill(one).join("");
     setTimeout(() => {
       window.print();
-    }, 60);
+    }, 90);
+  }
+
+  function sampleOrder() {
+    const it = db.items.find((i) => i.active) || { id: "x", name: "بيتزا مارجريتا", price: 85 };
+    const price = round2(it.price || 85);
+    return {
+      no: db.counter || 1,
+      ts: new Date().toISOString(),
+      lines: [{ itemId: it.id, name: it.name, qty: 1, price: price, size: "", extras: [] }],
+      subtotal: price,
+      discount: 0,
+      tax: 0,
+      taxRate: 0,
+      total: price,
+      payment: "cash",
+    };
   }
 
   /* ---------------- modal ---------------- */
@@ -1082,6 +1137,11 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
     ).join("");
     $$("#themeMode button").forEach((b) => b.classList.toggle("active", b.dataset.mode === (db.settings.mode || "dark")));
     $$("#soundSeg button").forEach((b) => b.classList.toggle("active", (b.dataset.sound === "on") === (db.settings.sound !== false)));
+    const pp = printPrefs();
+    $$("#paperSeg button").forEach((b) => b.classList.toggle("active", b.dataset.paper === pp.paper));
+    $$("#fontSeg button").forEach((b) => b.classList.toggle("active", b.dataset.pfont === pp.font));
+    $$("#marginSeg button").forEach((b) => b.classList.toggle("active", b.dataset.pmargin === pp.margin));
+    $$("#copiesSeg button").forEach((b) => b.classList.toggle("active", parseInt(b.dataset.copies, 10) === pp.copies));
   }
 
   /* ---------------- settings ---------------- */
@@ -1477,6 +1537,33 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
       renderThemeUI();
     });
   }
+  [
+    ["#paperSeg", "paper", "paper"],
+    ["#fontSeg", "pfont", "font"],
+    ["#marginSeg", "pmargin", "margin"],
+    ["#copiesSeg", "copies", "copies"],
+  ].forEach(([sel, attr, key]) => {
+    const el = $(sel);
+    if (!el) return;
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const next = printPrefs();
+      next[key] = key === "copies" ? parseInt(b.dataset[attr], 10) || 1 : b.dataset[attr];
+      db.settings.print = next;
+      save();
+      applyPrintStyle();
+      $$(sel + " button").forEach((x) => x.classList.toggle("active", x === b));
+    });
+  });
+  const testPrintBtn = $("#testPrint");
+  if (testPrintBtn) testPrintBtn.addEventListener("click", () => printOrder(db.orders[0] || sampleOrder()));
+  const pdfBtn = $("#pdfPrint");
+  if (pdfBtn)
+    pdfBtn.addEventListener("click", () => {
+      toast("اختار \"حفظ كـ PDF\" من نافذة الطباعة", "ok");
+      printOrder(db.orders[0] || sampleOrder());
+    });
   const soundSeg = $("#soundSeg");
   if (soundSeg) {
     soundSeg.addEventListener("click", (e) => {
@@ -1502,7 +1589,9 @@ window.PAB_LOGO={"white":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAd4AAABV
 
   /* ---------------- boot ---------------- */
   db = load();
+  window.__PABDB = () => ({print: db.settings.print, raw: localStorage.getItem(DB_KEY)});
   applyTheme();
+  applyPrintStyle();
   $("#reportDate").value = dateKey(new Date());
   $$("#discountType button").forEach((b) => b.classList.toggle("active", b.dataset.dtype === db.discountType));
   $$("#payMethod button").forEach((b) => b.classList.toggle("active", b.dataset.pay === db.payMethod));
