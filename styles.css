@@ -1158,3 +1158,19 @@ body.light .tbl tbody tr:hover{background:rgba(19,23,34,.03)}
 @media(max-width:1000px){#view-settings{grid-template-columns:1fr}}
 .swatch{white-space:nowrap;min-width:112px;justify-content:center}
 .swatch::before{width:16px;height:16px}
+
+/* v4.2 — item sheet always fits the viewport; light tile polish */
+.modal.sheet-modal{display:flex!important;flex-direction:column;max-height:calc(100vh - 28px);overflow:hidden!important}
+.modal.sheet-modal .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto}
+.modal.sheet-modal .sheet-foot{position:static;flex:none;margin-top:0;padding:12px 0 2px}
+@media(max-height:760px){.modal.sheet-modal .sheet-img{height:150px}}
+body.light .cat-tile{border-color:rgba(19,23,34,.1);box-shadow:0 10px 26px rgba(19,23,34,.12)}
+body.light .cat-tile-txt b{color:#0b0d12}
+body.light .cat-tile-txt i{color:rgba(19,23,34,.55)}
+
+/* v4.3 — sheet fits: the real flex container is .sheet inside .modal */
+.modal.sheet-modal{overflow:hidden!important;max-height:calc(100vh - 24px)!important;padding:0!important}
+.modal.sheet-modal .sheet{display:flex;flex-direction:column;max-height:calc(100vh - 24px);min-height:0}
+.modal.sheet-modal .sheet-img{flex:none}
+.modal.sheet-modal .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto}
+.modal.sheet-modal .sheet-foot{position:sticky;bottom:0;flex:none;margin-top:auto}
