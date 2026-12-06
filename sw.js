@@ -1,5 +1,5 @@
 /* PABLOX Cashier — service worker (offline-first, self-updating) */
-const CACHE = "pablox-v1.14.0";
+const CACHE = "pablox-v1.15.0";
 const ASSETS = [
   "./",
   "./index.html",
