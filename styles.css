@@ -1174,3 +1174,51 @@ body.light .cat-tile-txt i{color:rgba(19,23,34,.55)}
 .modal.sheet-modal .sheet-img{flex:none}
 .modal.sheet-modal .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto}
 .modal.sheet-modal .sheet-foot{position:sticky;bottom:0;flex:none;margin-top:auto}
+
+/* =====================================================================
+   v5 — سبلاش بلمعة، مايكرو-أنيميشن، شاشة اختصارات
+   ===================================================================== */
+.splash-logo-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;isolation:isolate}
+.splash-shine{
+  position:absolute;inset:-18% -12%;pointer-events:none;border-radius:24px;
+  background:linear-gradient(105deg,transparent 34%,rgba(255,255,255,.92) 48%,rgba(200,160,255,.65) 54%,transparent 66%);
+  mix-blend-mode:screen;filter:blur(3px);
+  transform:translateX(-130%) skewX(-12deg);
+  animation:shineSweep 1.15s cubic-bezier(.4,0,.2,1) .18s 1 both;
+}
+@keyframes shineSweep{
+  0%{transform:translateX(-130%) skewX(-12deg);opacity:0}
+  18%{opacity:1}
+  100%{transform:translateX(130%) skewX(-12deg);opacity:0}
+}
+.splash-logo{animation:splashPop .7s cubic-bezier(.2,.9,.25,1) both}
+@keyframes splashPop{0%{opacity:0;transform:scale(.9)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
+
+/* cart line entrance */
+.line{animation:lineIn 180ms cubic-bezier(.2,.8,.3,1) both}
+@keyframes lineIn{from{opacity:0;transform:translateX(10px) scale(.99)}to{opacity:1;transform:none}}
+
+/* card pulse on add */
+.item-card.flash{animation:cardPulse .42s ease both}
+@keyframes cardPulse{
+  0%{transform:scale(1)}
+  35%{transform:scale(.965);box-shadow:0 0 0 3px rgba(var(--a-rgb),.45)}
+  100%{transform:scale(1)}
+}
+
+/* shortcuts modal */
+.keys-list{display:flex;flex-direction:column;gap:9px;margin:6px 0 4px}
+.key-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:13px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07)}
+.key-row kbd{
+  min-width:56px;text-align:center;font:800 12.5px/1 var(--font-ar);
+  padding:7px 9px;border-radius:9px;background:rgba(var(--a-rgb),.16);
+  border:1px solid rgba(var(--a-rgb),.38);color:var(--accent2);font-family:var(--font-ar);
+}
+.key-row span{font:600 13.5px/1.4 var(--font-ar)}
+body.light .key-row{background:#f4f6fa;border-color:rgba(19,23,34,.09)}
+body.light .key-row kbd{color:var(--accent3)}
+
+@media (prefers-reduced-motion:reduce){
+  .splash-shine{animation:none;opacity:0}
+  .line,.item-card.flash{animation:none}
+}
